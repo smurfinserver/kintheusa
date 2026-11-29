@@ -5,6 +5,7 @@ const fs = require("node:fs"),
   crypto = require("node:crypto");
 const html = [
   "index.html",
+  "tools/pdf-editor.html",
   "tools/passport-form.html",
   "tools/guardian-form.html",
   "tools/passport-forms.html",
@@ -50,7 +51,11 @@ console.log(
   "HTML, JS syntax, relative resources, original PDFs and vendor hashes: PASS",
 );
 
-for (const file of ["assets/app.js", "assets/tools-extra.js"]) {
+for (const file of [
+  "assets/app.js",
+  "assets/tools-extra.js",
+  "assets/pdf-editor.mjs",
+]) {
   const text = fs.readFileSync(file, "utf8");
   assert(
     !/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB|https?:\/\//.test(
@@ -81,3 +86,9 @@ for (const form of catalog) {
       assert(fs.existsSync(`assets/form-pages/${form.id}-${i}.png`));
 }
 console.log("Official form catalog, 14 PDF hashes and page images: PASS");
+
+require("node:child_process").execFileSync(process.execPath, [
+  "--check",
+  "assets/pdf-editor.mjs",
+]);
+console.log("PDF editor module syntax: PASS");

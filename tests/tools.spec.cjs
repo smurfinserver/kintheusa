@@ -105,18 +105,18 @@ async function copied(page, selector, text) {
   expect(await page.evaluate(() => window.__copied)).toBe(text);
 }
 
-test("00 home: sixteen cards, search, categories, reset, routes, refresh and mobile width", async ({
+test("00 home: seventeen cards, search, categories, reset, routes, refresh and mobile width", async ({
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator(".tool-card")).toHaveCount(16);
+  await expect(page.locator(".tool-card")).toHaveCount(17);
   const hrefs = await page
     .locator(".tool-card")
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")));
   await page.locator("#search").fill("없는도구XYZ");
   await expect(page.locator(".tool-card")).toHaveCount(0);
   await page.locator("#resetFilter").click();
-  await expect(page.locator(".tool-card")).toHaveCount(16);
+  await expect(page.locator(".tool-card")).toHaveCount(17);
   await page.locator('[data-cat="passport"]').click();
   await expect(page.locator(".tool-card")).toHaveCount(4);
   await page.locator('[data-cat="all"]').click();
@@ -134,11 +134,16 @@ test("00 home: sixteen cards, search, categories, reset, routes, refresh and mob
     if (href.startsWith("#")) {
       await expect(page.locator("#toolPage h1")).toBeVisible();
       await page.locator("#backHome").click();
+    } else if (href.includes("pdf-editor")) {
+      await expect(page.locator("[data-tool=pdf-editor] h1")).toHaveText(
+        "PDF 편집",
+      );
+      await page.locator(".kin-home").click();
     } else {
       await expect(page.locator(".paper")).not.toHaveCount(0);
       await page.locator(".kin-home").click();
     }
-    await expect(page.locator(".tool-card")).toHaveCount(16);
+    await expect(page.locator(".tool-card")).toHaveCount(17);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -149,7 +154,7 @@ test("00 home: sixteen cards, search, categories, reset, routes, refresh and mob
   await expect(page.locator("#home")).toBeVisible();
   await page.locator("#search").focus();
   await page.keyboard.type("사진");
-  await expect(page.locator(".tool-card")).not.toHaveCount(16);
+  await expect(page.locator(".tool-card")).not.toHaveCount(17);
 });
 
 test("01 passport photo: upload, zoom, pointer drag, KR/US JPG pixels", async ({
@@ -190,7 +195,9 @@ test("01 passport photo: upload, zoom, pointer drag, KR/US JPG pixels", async ({
     );
     await page.mouse.up();
   }
-  await expect.poll(() => canvas.evaluate((c) => c.toDataURL())).not.toBe(before);
+  await expect
+    .poll(() => canvas.evaluate((c) => c.toDataURL()))
+    .not.toBe(before);
   for (const [preset, w, h] of [
     ["kr", 413, 531],
     ["us", 600, 600],
@@ -716,4 +723,212 @@ test("image errors: invalid uploads have Korean feedback, no unhandled failures"
     await page.locator(input).setInputFiles(broken);
     await expect(page.locator(status)).toContainText(/열.*(없|못)/);
   }
+});
+
+async function multiPagePdf() {
+  const doc = await PDFDocument.create();
+  for (const [w, color] of [
+    [200, rgb(0.9, 0.1, 0.1)],
+    [300, rgb(0.1, 0.8, 0.1)],
+    [400, rgb(0.1, 0.2, 0.9)],
+  ]) {
+    const p = doc.addPage([w, 300]);
+    p.drawRectangle({ x: 0, y: 0, width: w, height: 300, color });
+  }
+  return {
+    name: "synthetic-3pages.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await doc.save()),
+  };
+}
+
+function pageEmbeddedJpeg(doc, pageIndex) {
+  const page = doc.getPage(pageIndex);
+  const resources = page.node.lookup(PDFName.of("Resources"), PDFDict);
+  const xObjects = resources.lookup(PDFName.of("XObject"), PDFDict);
+  for (const [, ref] of xObjects.entries()) {
+    const obj = doc.context.lookup(ref);
+    if (obj?.contents) return jpeg.decode(Buffer.from(obj.contents));
+  }
+  return null;
+}
+
+test("17 PDF editor: original & quality conversion, custom DPI, page reorder, reset and decoded JPEG pixels", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator('a.tool-card[href="tools/pdf-editor.html"]').click();
+  await expect(page.locator("[data-tool=pdf-editor] h1")).toHaveText(
+    "PDF 편집",
+  );
+  await expect(page.locator("#convert")).toBeDisabled();
+  await expect(page.locator("#download")).toBeDisabled();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+  await page.locator("#pdfInput").setInputFiles(await multiPagePdf());
+  await expect(page.locator("#fileInfo")).toContainText("3페이지");
+  await expect(page.locator("#convert")).toBeEnabled();
+
+  // 1) Original mode: reorder via button and position input, download & verify exact order
+  await page.locator("#convert").click();
+  await expect(page.locator(".page-card")).toHaveCount(3);
+  await expect(page.locator("#download")).toBeEnabled();
+  await expect(page.locator("#outputInfo")).toContainText("원본 내용 유지");
+
+  // Move 1st card right -> [2, 1, 3]
+  await page
+    .locator('.page-card[data-original="1"] button[aria-label$="뒤로"]')
+    .click();
+  // Move original 3rd card to position 1 -> [3, 2, 1]
+  const card3 = page.locator('.page-card[data-original="3"]');
+  await card3.locator('input[type="number"]').fill("1");
+  await card3.locator('.move-row button:has-text("이동")').click();
+  await expect(page.locator(".page-card h3")).toHaveText([
+    "1번째 · 원본 3페이지",
+    "2번째 · 원본 2페이지",
+    "3번째 · 원본 1페이지",
+  ]);
+  const origOut = await download(page, "#download");
+  expect(origOut.name).toBe("synthetic-3pages-edited.pdf");
+  const origDoc = await parsedPdf(origOut, 3);
+  expect(origDoc.getPages().map((p) => Math.round(p.getWidth()))).toEqual([
+    400, 300, 200,
+  ]);
+
+  // Reset order -> [1, 2, 3]
+  await page.locator("#resetOrder").click();
+  await expect(page.locator(".page-card h3")).toHaveText([
+    "1번째 · 원본 1페이지",
+    "2번째 · 원본 2페이지",
+    "3번째 · 원본 3페이지",
+  ]);
+
+  // 2) Small quality conversion (96 DPI / 60% JPEG) + reorder [3, 1, 2]
+  await page.locator("#quality").selectOption("small");
+  await expect(page.locator("#download")).toBeDisabled();
+  await page.locator("#convert").click();
+  await expect(page.locator(".page-card")).toHaveCount(3);
+  await expect(page.locator("#outputInfo")).toContainText("96 DPI");
+  await expect(page.locator("#outputInfo")).toContainText("60%");
+  const smallCard3 = page.locator('.page-card[data-original="3"]');
+  await smallCard3.locator('input[type="number"]').fill("1");
+  await smallCard3.locator('.move-row button:has-text("이동")').click();
+  const smallDoc = await parsedPdf(await download(page, "#download"), 3);
+  expect(smallDoc.getPages().map((p) => Math.round(p.getWidth()))).toEqual([
+    400, 200, 300,
+  ]);
+  const smallImgs = [0, 1, 2].map((i) => pageEmbeddedJpeg(smallDoc, i));
+  expect(smallImgs.map((img) => img.width)).toEqual([
+    Math.ceil((400 * 96) / 72),
+    Math.ceil((200 * 96) / 72),
+    Math.ceil((300 * 96) / 72),
+  ]);
+  // Verify reordered page colors (Blue, Red, Green) at each image center
+  const centerRgb = (img) => {
+    const i =
+      (Math.floor(img.height / 2) * img.width + Math.floor(img.width / 2)) * 4;
+    return [img.data[i], img.data[i + 1], img.data[i + 2]];
+  };
+  const [b, r, g] = smallImgs.map(centerRgb);
+  expect(b[2]).toBeGreaterThan(180);
+  expect(b[0]).toBeLessThan(80);
+  expect(r[0]).toBeGreaterThan(180);
+  expect(r[2]).toBeLessThan(80);
+  expect(g[1]).toBeGreaterThan(160);
+  expect(g[0]).toBeLessThan(80);
+
+  // 3) Custom quality validation + 144 DPI / 85% JPEG (preserves [3, 1, 2] order)
+  await page.locator("#quality").selectOption("custom");
+  await expect(page.locator("#customSettings")).toBeVisible();
+  await page.locator("#dpi").fill("50");
+  await page.locator("#convert").click();
+  await expect(page.locator("#status")).toContainText("72~300 DPI");
+  await expect(page.locator("#download")).toBeDisabled();
+
+  await page.locator("#dpi").fill("144");
+  await page.locator("#jpegQuality").fill("85");
+  await page.locator("#convert").click();
+  await expect(page.locator("#outputInfo")).toContainText("144 DPI");
+  await expect(page.locator("#outputInfo")).toContainText("85%");
+  const customDoc = await parsedPdf(await download(page, "#download"), 3);
+  expect(customDoc.getPages().map((p) => Math.round(p.getWidth()))).toEqual([
+    400, 200, 300,
+  ]);
+  const customImg0 = pageEmbeddedJpeg(customDoc, 0);
+  expect(customImg0.width).toBe(Math.ceil((400 * 144) / 72));
+  expect(customImg0.width).toBeGreaterThan(smallImgs[0].width);
+
+  // Mobile/desktop overflow and storage privacy check
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(async () => ({
+      local: localStorage.length,
+      session: sessionStorage.length,
+      caches: await caches.keys(),
+      workers: (await navigator.serviceWorker.getRegistrations()).length,
+    })),
+  ).toEqual({ local: 0, session: 0, caches: [], workers: 0 });
+});
+
+test("17b PDF editor errors: non-PDF, corrupted PDF, encrypted PDF and invalid move number", async ({
+  page,
+}) => {
+  await page.goto("./tools/pdf-editor.html");
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+
+  await page.locator("#pdfInput").setInputFiles({
+    name: "not-a-pdf.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("plain text only"),
+  });
+  await expect(page.locator("#status")).toContainText("올바른 PDF");
+  await expect(page.locator("#convert")).toBeDisabled();
+
+  await page.locator("#pdfInput").setInputFiles({
+    name: "broken.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\nbroken synthetic content"),
+  });
+  await expect(page.locator("#status")).toContainText("PDF를 열지 못했습니다");
+  await expect(page.locator("#convert")).toBeDisabled();
+
+  const encrypted = await PDFDocument.create();
+  encrypted.addPage();
+  encrypted.context.trailerInfo.Encrypt = encrypted.context.obj({
+    Filter: "Standard",
+    V: 1,
+    R: 2,
+    O: "synthetic",
+    U: "synthetic",
+    P: -4,
+  });
+  await page.locator("#pdfInput").setInputFiles({
+    name: "encrypted-marker.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await encrypted.save()),
+  });
+  await expect(page.locator("#status")).toContainText(
+    /암호로 보호된 PDF|PDF를 열지 못했습니다/,
+  );
+  await expect(page.locator("#convert")).toBeDisabled();
+
+  // Valid upload -> invalid move index error feedback
+  await expect(page.locator("#pdfInput")).toBeEnabled();
+  await page.locator("#pdfInput").setInputFiles(await multiPagePdf());
+  await expect(page.locator("#convert")).toBeEnabled();
+  await page.locator("#convert").click();
+  await expect(page.locator(".page-card")).toHaveCount(3);
+  const card1 = page.locator('.page-card[data-original="1"]');
+  await card1.locator('input[type="number"]').fill("99");
+  await card1.locator('.move-row button:has-text("이동")').click();
+  await expect(page.locator("#status")).toContainText("1~3 사이의 순서");
 });

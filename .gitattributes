@@ -1,4 +1,8 @@
 *.pdf binary
 *.png binary
+*.wasm binary
+*.bcmap binary
+*.ttf binary
+*.pfb binary
 
 location/server/public/vendor/* -text whitespace=cr-at-eol

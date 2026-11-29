@@ -18,8 +18,8 @@
 
 ## 초기 문제 및 수정
 
-1. `index.html`이 AGENTS 지시문, `assets/extra.css`가 CODEX_TASK 지시문, `assets/tools-extra.js`가 홈페이지 HTML, 두 `tools/*.html`이 PDF 바이너리였다. 파일 내용과 Git 기준선을 비교해 올바른 위치로 복구했다.
-2. `CODEX_PROMPT.txt`의 여권 편집기와 `CODEX_TASK.md`의 동의서 편집기를 복원했다. **두 편집기의 기존 JavaScript와 날짜 좌표는 변경하지 않았다.** 잘못된 확장자의 중복 파일을 제거하고 빈 PDF 경로를 `original-forms/`로 통일했다.
+1. `index.html`, `assets/extra.css`, `assets/tools-extra.js`, 두 `tools/*.html`에 잘못된 내용(작업 지시문·홈페이지 HTML·PDF 바이너리)이 뒤섞여 있던 초기 상태를 파일 내용과 Git 기준선으로 비교해 올바른 위치로 복구했다.
+2. 초기 작업 파일에 포함되어 있던 여권 편집기와 동의서 편집기를 복원했다. **두 편집기의 기존 JavaScript와 날짜 좌표는 변경하지 않았다.** 잘못된 확장자의 중복 파일을 제거하고 빈 PDF 경로를 `original-forms/`로 통일했다.
 3. 누락된 추가 도구 8개(체크리스트, 배경 제거, PDF 병합, 사진 PDF, 세금, 주소, 타자, 이메일)를 정적 JS로 구현했다. 기존 홈페이지 카드 디자인과 한국어 UI를 유지했다.
 4. `pdf-lib` 1.17.1 및 `hangul-js` 0.2.6을 로컬 정적 파일로 고정했다. 출처·MIT 라이선스·SHA-256을 `assets/licenses/`와 `assets/vendor-hashes.json`에 기록했다. CDN fallback은 없다.
 5. 홈페이지 로직을 `assets/app.js`로 분리했다. 잘못된 URI 해시가 예외를 일으키지 않게 했고 단위 변환 정밀도를 소수 8자리까지 확대했다. 코드포인트 글자 수의 의미를 UI에 표시했다.
@@ -139,3 +139,15 @@ BASE_URL=https://smurfinserver.github.io/kintheusa/ npx playwright test --projec
 
 - 최종 보완: 공유 생성 중 취소 처리, 앱 프로세스 재시작 시 대기 상태 초기화, 대략적 위치 권한 처리, 요청 본문 수신 중 폐기된 세션 재검사, 경로 계산 중 목적지 변경 시 재계산. 최종 Android 빌드/lint 및 9개 위치 서비스 테스트 PASS.
 - 2026-10-26 최종 GitHub 검증: 구현 커밋 `5d821f9`의 [위치 서비스/Android CI](https://github.com/smurfinserver/kintheusa/actions/runs/40454626298) 성공(위치 테스트 9개 + APK assemble/lint). [기존 Pages CI](https://github.com/smurfinserver/kintheusa/actions/runs/40454626384)도 전체 테스트·배포·실제 URL 재검증까지 성공했다. 로컬 relay `/health`는 200이며 Android APK 서명 검증도 통과했다. 외부 위치 공유 URL은 HTTPS 호스트 정보가 없어 아직 제공하지 않는다.
+
+## 2026-11-28 PDF 편집 도구(17번째 도구) 추가 및 검증
+
+- 홈 카드 목록에 17번째 도구 **PDF 편집**(`tools/pdf-editor.html`, `assets/pdf-editor.mjs`, `assets/pdf-editor.css`)을 추가했다. 모든 처리는 브라우저 내부에서 수행하며 외부 요청·자동 저장이 없다.
+- 로컬 벤더 라이브러리: `pdfjs-dist` 6.4.299의 브라우저 호환 `legacy/build`(`pdf.min.mjs`, `pdf.worker.min.mjs`), `cmaps`, `standard_fonts`, `wasm` 및 Apache-2.0 라이선스(`assets/licenses/pdfjs-LICENSE.txt`)를 `assets/pdfjs/`에 고정하고 전체 파일의 SHA-256을 `assets/vendor-hashes.json`에 등록했다.
+- 기능 범위: PDF 업로드(최대 50MB·100페이지), 출력 품질 선택(원본 유지 / 작은 용량 96 DPI·60% / 표준 150 DPI·80% / 고화질 300 DPI·92% / 직접 설정 72~300 DPI·40~100%), 페이지 미리보기 기반 순서 조정(드래그, 앞·뒤 버튼, 이동할 순서 숫자 입력, 원래 순서 복원), 작업 취소, 편집본 PDF 다운로드. 품질 변환 시 이미지 기반 PDF가 되어 텍스트 검색·선택·링크·양식이 유지되지 않는다는 안내를 표시한다.
+- 테스트 중 발견·수정한 버그:
+  1. `pdfjs-dist` 6.4.299 일반 빌드가 Chromium 141·Firefox 142에 없는 `Map.prototype.getOrInsertComputed`를 호출해 변환이 실패하는 문제를 발견했고, 공식 `legacy/build`로 교체해 벤더 해시를 갱신했다.
+  2. ES 모듈(`pdf-editor.mjs`) 로드 완료 직전에 파일이 선택될 때 이벤트가 누락되는 레이스 컨디션을 발견했고, 초기화 완료 전 `#pdfInput` 비활성화 및 모듈 로드 시 이미 선택된 파일 자동 처리로 수정했다.
+- 자동화 검증(`tests/tools.spec.cjs` `17`, `17b`): 합성 3페이지 PDF(서로 다른 가로폭 200/300/400pt 및 빨강·초록·파랑 단색)로 원본 유지 순서 변경, 96 DPI/60% 변환, 직접 설정 144 DPI/85% 변환, 원래 순서 복원, 비PDF/손상/암호화 PDF 및 잘못된 DPI/순서 오류, `localStorage`/`sessionStorage`/Cache Storage/원격 요청 0건을 확인했다. 다운로드 PDF는 `pdf-lib`으로 페이지 수·폭 순서를 파싱하고 내부 JPEG를 `jpeg-js`로 디코딩해 실제 해상도와 재정렬된 페이지 색상을 검증했다.
+- 로컬 통합 결과: `npm run check`, `npm run build` PASS. Chromium·Firefox·모바일(375×812) 통합 **153/153 PASS (1.4분)**.
+- 남은 제한: 실제 50MB·100페이지 대용량 PDF 극한 부하, Safari/iOS 실기기, 복잡한 암호화·특수 글꼴 PDF 전체 호환성은 미검증이다. 설치형 PWA와 오프라인 재실행은 아직 구현하지 않았다.

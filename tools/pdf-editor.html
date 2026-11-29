@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <title>PDF 편집 · 품질 변환과 페이지 순서 | KIN THE USA</title>
+    <link rel="stylesheet" href="../assets/pdf-editor.css" />
+  </head>
+  <body>
+    <main class="editor" data-tool="pdf-editor">
+      <a class="kin-home" href="../index.html">← KIN THE USA 전체 도구</a>
+      <header>
+        <span class="eyebrow">사진 · 문서</span>
+        <h1>PDF 편집</h1>
+        <p>품질을 선택하고 페이지 순서를 바꿔 새 PDF로 저장하세요.</p>
+      </header>
+      <section class="panel" aria-labelledby="fileTitle">
+        <h2 id="fileTitle">1. PDF 선택</h2>
+        <label for="pdfInput">이 기기의 PDF 파일 (최대 50MB · 100페이지)</label
+        ><input
+          id="pdfInput"
+          type="file"
+          accept="application/pdf,.pdf"
+          disabled
+        />
+        <p id="fileInfo">선택한 파일과 개인정보는 서버에 전송되지 않습니다.</p>
+      </section>
+      <section class="panel" aria-labelledby="qualityTitle">
+        <h2 id="qualityTitle">2. 출력 품질</h2>
+        <div class="settings">
+          <label
+            >변환 방식<select id="quality">
+              <option value="original">원본 유지 · 순서만 변경</option>
+              <option value="small">작은 용량 · 96 DPI / JPEG 60%</option>
+              <option value="balanced">표준 · 150 DPI / JPEG 80%</option>
+              <option value="high">고화질 · 300 DPI / JPEG 92%</option>
+              <option value="custom">직접 설정</option>
+            </select></label
+          >
+          <div id="customSettings" hidden>
+            <label
+              >해상도 (72~300 DPI)<input
+                id="dpi"
+                type="number"
+                min="72"
+                max="300"
+                step="1"
+                value="150" /></label
+            ><label
+              >JPEG 품질 (40~100%)<input
+                id="jpegQuality"
+                type="number"
+                min="40"
+                max="100"
+                step="1"
+                value="80"
+            /></label>
+          </div>
+        </div>
+        <p id="qualityNote" class="note">
+          원본 유지: 페이지 내용을 다시 그리지 않아 텍스트 검색과 벡터 품질을
+          유지합니다. 문서 수준의 책갈피·양식·전자서명은 보존을 보장하지
+          않습니다.
+        </p>
+        <div class="actions">
+          <button id="convert" disabled>이 품질로 변환</button
+          ><button id="cancel" class="secondary" hidden>작업 취소</button>
+        </div>
+        <progress
+          id="progress"
+          max="100"
+          value="0"
+          hidden
+          aria-label="처리 진행률"
+        ></progress>
+        <p id="status" role="status" aria-live="polite">
+          도구를 불러오는 중입니다…
+        </p>
+      </section>
+      <section class="panel" aria-labelledby="orderTitle">
+        <div class="sectionHeading">
+          <h2 id="orderTitle">3. 페이지 순서 조정</h2>
+          <button id="resetOrder" class="secondary" disabled>
+            원래 순서로
+          </button>
+        </div>
+        <p>
+          변환 후 카드를 끌어 옮기거나 앞·뒤 버튼과 이동할 순서를 사용하세요.
+          모바일에서도 버튼으로 조정할 수 있습니다.
+        </p>
+        <div id="pages" class="pages"></div>
+        <p id="emptyPages">변환하면 여기에 페이지 미리보기가 표시됩니다.</p>
+      </section>
+      <section class="panel download">
+        <h2>4. PDF 다운로드</h2>
+        <button id="download" disabled>편집한 PDF 다운로드</button>
+        <p id="outputInfo"></p>
+        <p class="note">
+          품질 변환은 이미지 기반 PDF를 만듭니다. 검색·텍스트 선택·링크·양식
+          기능은 사라지고, 파일 크기가 원본보다 커질 수도 있습니다. 이 도구는
+          문구 수정이나 민감정보 삭제 기능이 아닙니다.
+        </p>
+      </section>
+    </main>
+    <script src="../assets/pdf-lib.min.js"></script>
+    <script type="module" src="../assets/pdf-editor.mjs"></script>
+  </body>
+</html>

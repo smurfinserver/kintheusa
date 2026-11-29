@@ -3,6 +3,7 @@
        예: 'passport-form': './tools/passport-form.html',
        빈 상태에서는 카드 클릭 시 사이트 내부의 안내 화면이 열립니다. */
 const TOOL_URLS = {
+  "pdf-editor": "tools/pdf-editor.html",
   "passport-form": "tools/passport-form.html",
   "guardian-form": "tools/guardian-form.html",
 };
@@ -73,6 +74,16 @@ const TOOLS = [
     tone: "mint",
     ready: true,
     tags: "jpg png 이미지 크기 리사이즈",
+  },
+  {
+    id: "pdf-editor",
+    name: "PDF 편집",
+    desc: "품질 변환 · 페이지 순서 조정 · PDF 저장",
+    cat: "photo",
+    icon: "file",
+    tone: "violet",
+    ready: true,
+    tags: "pdf 편집 압축 품질 해상도 페이지 순서 재정렬",
   },
   {
     id: "pdf-merge",
@@ -217,8 +228,12 @@ function renderCards() {
     )
     .join("");
   const guide = $("#childRegistrationGuide");
-  const showGuide = (activeCategory === "all" || activeCategory === "passport") &&
-    (!q || `${guide.textContent} 여권 영사 주민번호`.toLocaleLowerCase().includes(q));
+  const showGuide =
+    (activeCategory === "all" || activeCategory === "passport") &&
+    (!q ||
+      `${guide.textContent} 여권 영사 주민번호`
+        .toLocaleLowerCase()
+        .includes(q));
   guide.hidden = !showGuide;
   $("#empty").hidden = found.length > 0 || showGuide;
 }

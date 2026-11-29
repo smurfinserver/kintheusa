@@ -145,3 +145,9 @@ Manifest/아이콘이 존재해야 실 설치 가능 여부를 검증할 수 있
 ## 2026-10-25 위치 공유 별도 서비스
 
 위치 공유는 사용자가 요청한 Android foreground service + 본인 Ubuntu 서버 방식으로 `location/`에 분리했다. iPhone은 같은 HTTP API 계약을 사용할 예정이다. 웹/PWA만으로 화면 잠금 중 연속 GPS 전송을 보장하지 않는다. 기존 정적 도구와 CSP/업로드 금지 정책은 유지하며 위치 공유 서비스는 사용자가 시작한 세션의 좌표만 본인 서버 및 링크 수신자에게 전달한다. 해당 서비스에는 SW/오프라인 데이터 캐시를 적용하지 않고 서버 연결이 끊기면 위치를 숨긴다. 구체적인 데이터 흐름·설치·API·실기기 확인 항목은 `location/README.md`를 참고한다. HTTPS 호스트 연결 및 실기기 검증 전에는 정식 배포 완료로 표시하지 않는다.
+
+## 2026-11-28 PDF 편집 도구 추가
+
+- `tools/pdf-editor.html`, `assets/pdf-editor.mjs`, `assets/pdf-editor.css`, `assets/pdfjs/`(`pdfjs-dist` 6.4.299 `legacy/build`·CMaps·standard fonts·WASM)를 정적 파일로 추가했다.
+- 동일 출처 정적 자산(`connect-src 'self'`, `worker-src 'self'`, `form-action 'none'`)만 사용하며 사용자 PDF·썸네일·출력 파일은 브라우저 메모리/임시 Object URL에서만 처리하고 저장하지 않는다.
+- 향후 SW 도입 시 `assets/pdfjs/`의 용량(약 5.6MB)을 고려해 프리캐시 대상과 런타임 동일 출처 정적 캐시 전략을 구분해 설계해야 한다. 현재 설치·오프라인 재실행 미구현 상태는 동일하다.
