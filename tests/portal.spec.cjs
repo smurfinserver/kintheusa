@@ -157,3 +157,104 @@ test("portal community: static channels and backend-ready adapter hook", async (
     "어댑터 글쓰기 슬롯 마운트 완료",
   );
 });
+
+test("portal daily briefing: text-first layout, date switching, safe links and CSP image guard", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.locator("#briefing-section")).toBeVisible();
+  await expect(page.locator("#briefingCard")).toBeVisible();
+  await expect(page.locator("#briefingDateSelect")).toBeVisible();
+  expect(
+    await page.locator("#briefingDateSelect option").count(),
+  ).toBeGreaterThanOrEqual(31);
+  await page.locator("#briefingDateSelect").selectOption("2026-11-05");
+  await expect(page.locator("#briefingCard .briefing-date")).toContainText("2026년 11월 5일");
+  await expect(page.locator("#briefingCard .briefing-inline-link")).not.toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.KIN_COLUMNS_DATA = {
+      updatedAt: "2026-12-05",
+      items: [
+        {
+          date: "2026-12-05",
+          title: "테스트 데일리 브리핑 1일차 — 텍스트 전용 확인",
+          readSeconds: 45,
+          tags: ["이민·비자", "생활경제"],
+          image: null,
+          paragraphs: [
+            "첫 번째 테스트 문단입니다. [핵심 발췌 구간][1]에 원문 링크가 바로 연결되며, [잘못된 번호][99]는 안전하게 일반 텍스트로 표시됩니다.",
+            "두 번째 테스트 문단입니다. 미국 거주 한인 생활 관점에서 핵심 흐름을 정리합니다.",
+          ],
+          sources: [
+            {
+              sourceName: "테스트 언론",
+              title: "관련 소식 원문",
+              url: "https://example.com/news-1",
+            },
+          ],
+        },
+        {
+          date: "2026-12-04",
+          title: "테스트 데일리 브리핑 이전 날짜 — 외부 이미지 차단 확인",
+          readSeconds: 55,
+          tags: ["재외공관"],
+          image: {
+            src: "https://example.com/blocked-hotlink.jpg",
+            alt: "외부 핫링크는 무시되어야 함",
+          },
+          paragraphs: ["이전 날짜 아카이브 본문입니다."],
+          sources: [],
+        },
+      ],
+    };
+    window.KIN_PORTAL.refreshColumns();
+  });
+
+  await expect(page.locator("#briefingCountBadge")).toContainText("총 2편 발행");
+  await expect(page.locator("#briefingCard .briefing-title")).toHaveText(
+    "테스트 데일리 브리핑 1일차 — 텍스트 전용 확인",
+  );
+  await expect(page.locator("#briefingCard .briefing-readtime")).toHaveText(
+    "약 45초 읽기",
+  );
+  await expect(page.locator("#briefingCard img")).toHaveCount(0);
+
+  const inlineLink = page.locator("#briefingCard .briefing-inline-link");
+  await expect(inlineLink).toHaveCount(1);
+  await expect(inlineLink).toHaveText("핵심 발췌 구간↗");
+  await expect(inlineLink).toHaveAttribute("href", "https://example.com/news-1");
+  await expect(inlineLink).toHaveAttribute("target", "_blank");
+  await expect(inlineLink).toHaveAttribute("rel", /noopener/);
+  await expect(page.locator("#briefingCard .briefing-body")).toContainText("잘못된 번호");
+
+  const srcLink = page.locator("#briefingCard .briefing-source-link");
+  await expect(srcLink).toHaveAttribute("href", "https://example.com/news-1");
+  await expect(srcLink).toHaveAttribute("target", "_blank");
+  await expect(srcLink).toHaveAttribute("rel", /noopener/);
+
+  // Switch to older date & ensure external hotlink image is strictly ignored (CSP safe)
+  await page.locator('[data-col-step="older"]').click();
+  await expect(page.locator("#briefingCard .briefing-title")).toHaveText(
+    "테스트 데일리 브리핑 이전 날짜 — 외부 이미지 차단 확인",
+  );
+  await expect(page.locator("#briefingCard .briefing-readtime")).toHaveText(
+    "약 1분 읽기",
+  );
+  await expect(page.locator("#briefingCard img")).toHaveCount(0);
+
+  // Switch back to newest date via tab chip
+  await page.locator('[data-col-date="2026-12-05"]').click();
+  await expect(page.locator("#briefingCard .briefing-title")).toHaveText(
+    "테스트 데일리 브리핑 1일차 — 텍스트 전용 확인",
+  );
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => localStorage.length + sessionStorage.length),
+  ).toBe(0);
+});

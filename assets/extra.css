@@ -913,3 +913,213 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Daily 1-minute editorial briefing column */
+.briefing-select-wrap select {
+  height: 34px;
+  max-width: 280px;
+  border: 1px solid #d5e1f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #2b4264;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 28px 0 10px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c7e96' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 15px;
+  background-position: right 8px center;
+}
+.briefing-dates {
+  margin-bottom: 14px;
+}
+.briefing-card {
+  background: #fff;
+  border: 1px solid #dfe8f4;
+  border-radius: 18px;
+  padding: 24px 26px 22px;
+  box-shadow: 0 8px 24px rgba(24, 44, 72, 0.04);
+}
+.briefing-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.briefing-date {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1f4b8f;
+  background: #edf4ff;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.briefing-readtime {
+  font-size: 12px;
+  font-weight: 700;
+  color: #326a56;
+  background: #e9f7f1;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.briefing-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.briefing-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5f7088;
+  background: #f4f7fb;
+  border: 1px solid #e6edf5;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.briefing-title {
+  margin: 0 0 14px;
+  font-size: clamp(18px, 2.3vw, 22px);
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  font-weight: 850;
+  color: #172337;
+}
+.briefing-figure {
+  margin: 0 0 18px;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid #e5edf6;
+  background: #f7f9fc;
+}
+.briefing-figure img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+}
+.briefing-figure figcaption {
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #708095;
+  background: #f8fafd;
+  border-top: 1px solid #e8eff7;
+}
+.briefing-body {
+  max-width: 74ch;
+  color: #2c3b52;
+  font-size: 15px;
+  line-height: 1.85;
+  letter-spacing: -0.015em;
+}
+.briefing-body p {
+  margin: 0 0 13px;
+}
+.briefing-body p:last-child {
+  margin-bottom: 0;
+}
+.briefing-inline-link {
+  color: #1c4a8d;
+  font-weight: 650;
+  border-bottom: 1.5px solid #b4cdf2;
+  padding-bottom: 1px;
+  border-radius: 2px;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.briefing-inline-link:hover {
+  background: #edf4ff;
+  border-bottom-color: #244f9d;
+  color: #14366b;
+}
+.briefing-inline-arrow {
+  font-size: 0.78em;
+  margin-left: 2px;
+  color: #5b82bd;
+  vertical-align: 0.08em;
+}
+.briefing-sources {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eaf0f7;
+}
+.briefing-sources-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #728298;
+  margin-bottom: 9px;
+  letter-spacing: 0.02em;
+}
+.briefing-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.briefing-source-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: #f6f9fd;
+  border: 1px solid #e2eaf4;
+  font-size: 12px;
+  color: #365072;
+  max-width: 100%;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.briefing-source-link:hover {
+  border-color: #9cbbe6;
+  background: #edf4ff;
+  color: #1c4482;
+}
+.briefing-source-link strong {
+  flex: none;
+  font-size: 11px;
+  color: #245094;
+}
+.briefing-source-link span {
+  overflow-wrap: anywhere;
+}
+.briefing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #eef3f9;
+}
+.briefing-nav button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.briefing-empty {
+  text-align: center;
+  padding: 16px 10px;
+  color: #63748c;
+}
+.briefing-empty strong {
+  display: block;
+  font-size: 15px;
+  color: #2a3e5c;
+  margin-bottom: 6px;
+}
+.briefing-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media (max-width: 720px) {
+  .briefing-card {
+    padding: 18px 16px 17px;
+  }
+  .briefing-body {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .briefing-nav {
+    flex-wrap: wrap;
+  }
+}

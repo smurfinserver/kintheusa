@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "build": "node scripts/build.cjs",
+    "build": "node scripts/build-columns.cjs && node scripts/build.cjs",
+    "build-columns": "node scripts/build-columns.cjs",
+    "draft-column": "node scripts/draft-column.cjs",
     "check": "node scripts/check.cjs",
     "update-news": "node scripts/fetch-news.cjs",
     "update-public-data": "node scripts/fetch-public-data.cjs"

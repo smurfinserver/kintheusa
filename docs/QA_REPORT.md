@@ -181,3 +181,19 @@ BASE_URL=https://smurfinserver.github.io/kintheusa/ npx playwright test --projec
   - `npm run build` PASS.
   - `npm test`: Chromium·Firefox·모바일(375×812) 통합 **165/165 PASS (1.7분)** — 신규 테스트 `18`(성분 검색·분류·일괄 스캔·`Pea Protein` 오탐 방지) 및 `19`(오늘 현황·2026 공관 휴무 15건·음력 설날/윤6월/비윤달 오류/양력→음력 간지 변환) 포함, 원격 요청 0건, 콘솔 오류 0건, 스토리지 사용 0건, 모바일 가로 넘침 없음.
 - 남은 제한: `DATA_GO_KR_SERVICE_KEY`를 이용한 공공데이터포털 실 API 호출 및 `.github/workflows/update-public-data.yml` 자동 커밋·배포는 사용자가 시크릿 등록 후 워크플로를 실행해야 검증할 수 있다. 식약처 전체 300여 종 원료는 시크릿 연동 전까지 주요 34종 스냅샷으로 제공된다.
+
+## 2026-12-05 일일 1분 브리핑 칼럼 시스템 및 최근 1개월(31일치) 아카이브 발행
+
+- 홈 상단에 **오늘의 1분 브리핑**(`#briefing-section`)을 추가했다(`index.html`, `assets/community.js`, `assets/extra.css`, `assets/columns-data.js`, `columns/YYYY-MM-DD.md`).
+  - 텍스트만으로 완결되는 30초~1분(약 320~450자, 3문단) 에디토리얼 카드에 날짜·예상 읽기 시간·태그·**본문 발췌 구간별 인라인 원문 링크(`[구절][번호]` → `↗`)**·하단 참고 원문 목록을 제공한다.
+  - 선택 로컬 이미지(`assets/columns/...`, AI 생성 그림 미사용)만 허용하고 외부 핫링크 이미지는 차단해 `img-src 'self' data: blob:` CSP를 유지한다.
+  - 최근 10일 빠른 칩, 이전/다음 날짜 버튼, 전체 아카이브 드롭다운(`#briefingDateSelect`)으로 전 기간 날짜를 바로 전환할 수 있다.
+- 검수·발행 파이프라인:
+  - `scripts/build-columns.cjs` (`npm run build-columns`, `npm run build` 연동): `columns/YYYY-MM-DD.md` 중 `status: published`만 `assets/columns-data.js`로 빌드하고 `status: draft`는 자동 제외하며, 모든 인라인 번호(`[구절][번호]`)와 `https://` 출처 URL을 검증한다.
+  - `scripts/draft-column.cjs` (`npm run draft-column`): API 키 없이 로컬 정액제 CLI(`agy -p` / `gemini -p`)로 초안(`status: draft`)을 생성할 수 있다.
+- 발행 내역: `2026-12-05` 검수 발행본 + 최근 1개월(`2026-11-05`~`2026-12-04`) 실제 미주 한인 언론(라디오코리아·미주한국일보·미주중앙일보·미주조선일보·VOA 한국어) 일자별 헤드라인 기반 **총 31편**을 발행했다.
+- 검증 결과:
+  - `npm run build` (`build-columns` + `build`): 31편 빌드 PASS.
+  - `npm run check`: HTML/JS 구문, 상대 경로, 벤더 해시, 금지 API, 31편 칼럼 스키마·출처 URL·인라인 인덱스 검증 PASS.
+  - `npm test`: Chromium·Firefox·모바일(375×812) 통합 **168/168 PASS (1.7분)** — 신규 일일 브리핑 테스트(아카이브 드롭다운·날짜 전환·인라인 링크·잘못된 인덱스 안전 처리·외부 이미지 차단·원격 요청 0건·스토리지 0건·모바일 가로 넘침 없음) 포함.
+- 남은 제한: 일일 브리핑 자동 초안 예약(`/schedule` 또는 로컬 cron)은 로컬 PC가 켜져 있는 시간대에만 동작하며, 현재는 요청 시 Antigravity 패널에서 수동 검수 후 발행하는 방식(방법 A)으로 운영한다.

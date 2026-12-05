@@ -36,9 +36,12 @@ for (const f of [
   "assets/app.js",
   "assets/community.js",
   "assets/news-data.js",
+  "assets/columns-data.js",
   "assets/public-data.js",
   "scripts/fetch-news.cjs",
   "scripts/fetch-public-data.cjs",
+  "scripts/build-columns.cjs",
+  "scripts/draft-column.cjs",
 ])
   new vm.Script(fs.readFileSync(f, "utf8"), { filename: f });
 for (const file of ["passport-application", "legal-guardian-consent"])
@@ -104,6 +107,33 @@ assert(Array.isArray(newsData.communityPosts) && newsData.communityPosts.length 
 console.log(
   `Portal news data (${newsData.items.length} headlines, ${newsData.consulates.length} consulates): PASS`,
 );
+
+const colRaw = fs.readFileSync("assets/columns-data.js", "utf8");
+assert(
+  !/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB/.test(colRaw),
+  "Unexpected network/storage API: assets/columns-data.js",
+);
+const colSandbox = { window: {} };
+vm.runInNewContext(colRaw, colSandbox);
+const colData = colSandbox.window.KIN_COLUMNS_DATA;
+assert(colData && Array.isArray(colData.items));
+for (const col of colData.items) {
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(col.date), "Invalid column date");
+  assert(typeof col.title === "string" && col.title.length >= 4);
+  assert(Array.isArray(col.paragraphs) && col.paragraphs.length > 0);
+  if (col.image) {
+    assert(
+      typeof col.image.src === "string" &&
+        col.image.src.startsWith("assets/") &&
+        fs.existsSync(col.image.src),
+      "Column image must be an existing local assets/ file",
+    );
+  }
+  for (const s of col.sources || []) {
+    assert(typeof s.url === "string" && s.url.startsWith("https://"));
+  }
+}
+console.log(`Daily briefing columns (${colData.items.length} published): PASS`);
 
 const pubRaw = fs.readFileSync("assets/public-data.js", "utf8");
 assert(

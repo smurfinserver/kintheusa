@@ -131,6 +131,204 @@
     let newsQuery = "";
     let showAllNews = false;
     let activeChannel = "all";
+    let activeColumnDate = "";
+
+    function formatKoreanIsoDate(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return String(iso || "");
+      const [y, m, d] = iso.split("-").map(Number);
+      const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+      const dow = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      return `${y}년 ${m}월 ${d}일 (${dow})`;
+    }
+
+    function formatShortIsoDate(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return String(iso || "");
+      const [y, m, d] = iso.split("-").map(Number);
+      const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+      const dow = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      return `${m}.${d} (${dow})`;
+    }
+
+    function formatReadDuration(seconds) {
+      const sec = Number(seconds) || 45;
+      if (sec < 55) return `약 ${sec}초 읽기`;
+      return "약 1분 읽기";
+    }
+
+    function safeLocalAssetPath(raw) {
+      const str = String(raw || "").trim();
+      if (!str || str.startsWith("/") || str.includes("..")) return null;
+      return /^assets\/[a-z0-9._/-]+\.(?:png|jpe?g|webp|svg)$/i.test(str)
+        ? str
+        : null;
+    }
+
+    function getColumns() {
+      const colData = window.KIN_COLUMNS_DATA;
+      if (!colData || !Array.isArray(colData.items)) return [];
+      return colData.items.filter(
+        (c) => c && c.date && c.title && Array.isArray(c.paragraphs) && c.paragraphs.length > 0,
+      );
+    }
+
+    function renderBriefingParagraph(text, sources) {
+      const str = String(text || "");
+      const list = Array.isArray(sources) ? sources : [];
+      const re = /\[([^\]]+)\]\[(\d+)\]/g;
+      let html = "";
+      let lastIndex = 0;
+      let match;
+      while ((match = re.exec(str)) !== null) {
+        if (match.index > lastIndex) {
+          html += escapeHtml(str.slice(lastIndex, match.index));
+        }
+        const label = match[1];
+        const idx = Number(match[2]) - 1;
+        const src = idx >= 0 && idx < list.length ? list[idx] : null;
+        const url = src ? safeExternalUrl(src.url) : null;
+        if (url) {
+          const tip = src.sourceName
+            ? `${src.sourceName} · ${src.title || ""}`
+            : src.title || "";
+          html += `<a class="briefing-inline-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(tip)}">${escapeHtml(label)}<span class="briefing-inline-arrow" aria-hidden="true">↗</span></a>`;
+        } else {
+          html += escapeHtml(label);
+        }
+        lastIndex = re.lastIndex;
+      }
+      if (lastIndex < str.length) {
+        html += escapeHtml(str.slice(lastIndex));
+      }
+      return `<p>${html}</p>`;
+    }
+
+    function renderColumns() {
+      const cardEl = $("#briefingCard");
+      const tabsEl = $("#briefingDateTabs");
+      const badgeEl = $("#briefingCountBadge");
+      const selectWrap = $("#briefingSelectWrap");
+      const selectEl = $("#briefingDateSelect");
+      if (!cardEl) return;
+
+      const columns = getColumns();
+      if (!columns.length) {
+        if (tabsEl) {
+          tabsEl.hidden = true;
+          tabsEl.innerHTML = "";
+        }
+        if (selectWrap) selectWrap.hidden = true;
+        if (badgeEl) badgeEl.textContent = "첫 브리핑 검수 대기 중";
+        cardEl.innerHTML =
+          `<div class="briefing-empty">` +
+          `<strong>오늘의 1분 브리핑을 준비하고 있습니다</strong>` +
+          `<p>검수 완료된 일자별 브리핑이 발행되면 이 영역에서 30초~1분 분량의 요약과 원문 링크를 날짜별로 바로 확인하실 수 있습니다.</p>` +
+          `</div>`;
+        return;
+      }
+
+      if (!columns.some((c) => c.date === activeColumnDate)) {
+        activeColumnDate = columns[0].date;
+      }
+      const activeIdx = columns.findIndex((c) => c.date === activeColumnDate);
+      const current = columns[activeIdx >= 0 ? activeIdx : 0];
+
+      if (badgeEl) {
+        badgeEl.textContent = `총 ${columns.length}편 발행 · 최신 ${columns[0].date}`;
+      }
+
+      if (selectWrap && selectEl) {
+        if (columns.length > 1) {
+          selectWrap.hidden = false;
+          selectEl.innerHTML = columns
+            .map((c) => {
+              const shortTitle =
+                c.title.length > 26 ? c.title.slice(0, 26) + "…" : c.title;
+              return `<option value="${escapeHtml(c.date)}" ${c.date === current.date ? "selected" : ""}>${escapeHtml(c.date)} · ${escapeHtml(shortTitle)}</option>`;
+            })
+            .join("");
+        } else {
+          selectWrap.hidden = true;
+          selectEl.innerHTML = "";
+        }
+      }
+
+      if (tabsEl) {
+        if (columns.length > 1) {
+          tabsEl.hidden = false;
+          tabsEl.innerHTML = columns
+            .slice(0, 10)
+            .map(
+              (c, idx) =>
+                `<button type="button" class="source-chip ${c.date === current.date ? "active" : ""}" data-col-date="${escapeHtml(c.date)}" aria-pressed="${c.date === current.date}">${idx === 0 ? "최신 · " : ""}${escapeHtml(formatShortIsoDate(c.date))}</button>`,
+            )
+            .join("");
+        } else {
+          tabsEl.hidden = true;
+          tabsEl.innerHTML = "";
+        }
+      }
+
+      const tagsHtml = Array.isArray(current.tags) && current.tags.length
+        ? `<div class="briefing-tags">${current.tags.map((t) => `<span class="briefing-tag">#${escapeHtml(t)}</span>`).join("")}</div>`
+        : "";
+
+      const imgSrc = current.image && safeLocalAssetPath(current.image.src);
+      const figureHtml = imgSrc
+        ? `<figure class="briefing-figure">` +
+          `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(current.image.alt || current.title)}" loading="lazy">` +
+          (current.image.credit
+            ? `<figcaption>${escapeHtml(current.image.credit)}</figcaption>`
+            : "") +
+          `</figure>`
+        : "";
+
+      const bodyHtml = current.paragraphs
+        .map((p) => renderBriefingParagraph(p, current.sources))
+        .join("");
+
+      const validSources = Array.isArray(current.sources)
+        ? current.sources
+            .map((s) => ({
+              sourceName: s.sourceName || "",
+              title: s.title || "",
+              url: safeExternalUrl(s.url),
+            }))
+            .filter((s) => s.url && s.title)
+        : [];
+
+      const sourcesHtml = validSources.length
+        ? `<div class="briefing-sources">` +
+          `<span class="briefing-sources-label">참고 원문</span>` +
+          `<div class="briefing-source-links">` +
+          validSources
+            .map(
+              (s) =>
+                `<a class="briefing-source-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(s.sourceName)}</strong><span>${escapeHtml(s.title)} ↗</span></a>`,
+            )
+            .join("") +
+          `</div></div>`
+        : "";
+
+      const navHtml =
+        columns.length > 1
+          ? `<div class="briefing-nav">` +
+            `<button type="button" class="subbtn" data-col-step="older" ${activeIdx >= columns.length - 1 ? "disabled" : ""}>← 이전 날짜 브리핑</button>` +
+            `<button type="button" class="subbtn" data-col-step="newer" ${activeIdx <= 0 ? "disabled" : ""}>최신 날짜 브리핑 →</button>` +
+            `</div>`
+          : "";
+
+      cardEl.innerHTML =
+        `<div class="briefing-meta">` +
+        `<time class="briefing-date" datetime="${escapeHtml(current.date)}">${escapeHtml(formatKoreanIsoDate(current.date))}</time>` +
+        `<span class="briefing-readtime">${escapeHtml(formatReadDuration(current.readSeconds))}</span>` +
+        tagsHtml +
+        `</div>` +
+        `<h3 class="briefing-title">${escapeHtml(current.title)}</h3>` +
+        figureHtml +
+        `<div class="briefing-body">${bodyHtml}</div>` +
+        sourcesHtml +
+        navHtml;
+    }
 
     const updatedEl = $("#newsUpdatedAt");
     if (updatedEl) {
@@ -337,6 +535,33 @@
     }
 
     // Event wiring
+    $("#briefingDateTabs")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-col-date]");
+      if (!btn) return;
+      activeColumnDate = btn.dataset.colDate;
+      renderColumns();
+    });
+
+    $("#briefingDateSelect")?.addEventListener("change", (e) => {
+      activeColumnDate = e.target.value;
+      renderColumns();
+    });
+
+    $("#briefingCard")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-col-step]");
+      if (!btn || btn.disabled) return;
+      const columns = getColumns();
+      const idx = columns.findIndex((c) => c.date === activeColumnDate);
+      if (idx < 0) return;
+      if (btn.dataset.colStep === "older" && idx + 1 < columns.length) {
+        activeColumnDate = columns[idx + 1].date;
+        renderColumns();
+      } else if (btn.dataset.colStep === "newer" && idx - 1 >= 0) {
+        activeColumnDate = columns[idx - 1].date;
+        renderColumns();
+      }
+    });
+
     $("#newsCategoryFilters")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-news-cat]");
       if (!btn) return;
@@ -410,6 +635,8 @@
         if (dest === "home") {
           if (location.hash.startsWith("#tool/")) location.hash = "";
           window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (dest === "briefing") {
+          jumpToSection("briefing-section");
         } else if (dest === "consulate") {
           jumpToSection("news-section", { newsCategory: "consulate" });
         } else if (dest === "news") {
@@ -429,6 +656,7 @@
       jumpToSection("news-section", { newsCategory: "consulate" });
     });
 
+    renderColumns();
     renderNewsFilters();
     renderNewsList();
     renderConsulates();
@@ -436,6 +664,10 @@
     renderCommunityBoard();
 
     window.KIN_PORTAL = {
+      refreshColumns() {
+        activeColumnDate = "";
+        renderColumns();
+      },
       refreshCommunity() {
         renderCommunityChannels();
         renderCommunityBoard();
