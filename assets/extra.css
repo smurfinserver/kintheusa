@@ -571,3 +571,345 @@ button:focus-visible {
     font-size: 12px;
   }
 }
+
+/* Public data tools: MFDS ingredient checker & KR-US holidays / lunar converter */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.pub-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.pub-count {
+  font-size: 12px;
+  color: #6f7f95;
+  font-weight: 700;
+}
+.pub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+.pub-chip-label {
+  font-size: 11px;
+  color: #7c8b9e;
+  font-weight: 700;
+  margin-right: 2px;
+}
+.pub-divider {
+  border: 0;
+  border-top: 1px solid #e7edf4;
+  margin: 28px 0 22px;
+}
+.pub-card-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.pub-ing-card {
+  background: #fafcff;
+  border: 1px solid #e4ecf5;
+  border-radius: 13px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.pub-ing-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pub-ing-ko {
+  font-size: 14px;
+  color: #18253a;
+  font-weight: 800;
+}
+.pub-ing-en {
+  font-size: 12px;
+  color: #5f7189;
+  font-weight: 600;
+  word-break: break-word;
+}
+.pub-cat-badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pub-cat-badge.cat-medicine {
+  background: #fff2e5;
+  color: #a65c14;
+}
+.pub-cat-badge.cat-narcotic {
+  background: #ffe8ea;
+  color: #a41f2d;
+}
+.pub-cat-badge.cat-adulterant {
+  background: #f5ebff;
+  color: #6b38a8;
+}
+.pub-cat-badge.cat-nonfood {
+  background: #eaf2ff;
+  color: #245194;
+}
+.pub-aliases {
+  font-size: 11px;
+  color: #708095;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pub-match-line {
+  font-size: 11px;
+  color: #a41f2d;
+  background: #fff1f2;
+  border-radius: 7px;
+  padding: 5px 9px;
+}
+.pub-ing-common,
+.pub-ing-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #4b5d74;
+}
+.pub-ing-common strong {
+  color: #243854;
+}
+.pub-empty {
+  grid-column: 1 / -1;
+  background: #f8fafd;
+  border: 1px dashed #d5e0ee;
+  border-radius: 13px;
+  padding: 24px 18px;
+  text-align: center;
+  color: #5c6d84;
+}
+.pub-empty p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.pub-scan-banner {
+  border-radius: 13px;
+  padding: 15px 17px;
+  border: 1px solid #dbe5f2;
+}
+.pub-scan-banner strong {
+  font-size: 14px;
+  display: block;
+}
+.pub-scan-banner p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.pub-scan-banner.warn {
+  background: #fff4f5;
+  border-color: #f4c7cc;
+  color: #8f1d28;
+}
+.pub-scan-banner.safe {
+  background: #edf9f3;
+  border-color: #bfe6d3;
+  color: #1f6549;
+}
+
+.pub-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pub-status-card {
+  background: #f7fafe;
+  border: 1px solid #e3ecf6;
+  border-radius: 13px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pub-status-card.is-closed {
+  background: #fff8f8;
+  border-color: #f3d4d8;
+}
+.pub-status-card.is-open {
+  background: #f2faf6;
+  border-color: #cde8da;
+}
+.pub-status-card small {
+  font-size: 11px;
+  color: #6b7c93;
+  font-weight: 700;
+}
+.pub-status-date {
+  font-size: 12px;
+  color: #3d4f67;
+  font-weight: 600;
+}
+.pub-status-badge {
+  font-size: 15px;
+  font-weight: 850;
+  color: #1b2f4a;
+  margin-top: 2px;
+}
+.pub-status-card.is-closed .pub-status-badge {
+  color: #a32331;
+}
+.pub-status-card.is-open .pub-status-badge {
+  color: #1b694a;
+}
+.pub-status-sub {
+  font-size: 11px;
+  color: #77879c;
+}
+.pub-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pub-year-select {
+  width: 120px;
+}
+.pub-hol-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pub-hol-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e5ecf4;
+  border-radius: 12px;
+  min-width: 0;
+}
+.pub-hol-row.is-past {
+  opacity: 0.72;
+}
+.pub-hol-date {
+  flex: none;
+  width: 66px;
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: #f4f7fc;
+  border: 1px solid #e5edf7;
+}
+.pub-hol-date strong {
+  display: block;
+  font-size: 14px;
+  color: #1f4785;
+  font-variant-numeric: tabular-nums;
+}
+.pub-hol-date span {
+  display: block;
+  font-size: 10px;
+  color: #6d7f96;
+  margin-top: 2px;
+}
+.pub-hol-body {
+  min-width: 0;
+  flex: 1;
+}
+.pub-hol-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.pub-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.pub-tag.kr {
+  background: #eaf2ff;
+  color: #1f4f94;
+}
+.pub-tag.us {
+  background: #f1edff;
+  color: #5e3ea3;
+}
+.pub-tag.consulate {
+  background: #ffeef0;
+  color: #a12533;
+}
+.pub-tag.sub {
+  background: #fff3e4;
+  color: #9e5811;
+}
+.pub-dday {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #e8f7f0;
+  color: #1e6b4d;
+  font-variant-numeric: tabular-nums;
+}
+.pub-dday.is-today {
+  background: #1d477f;
+  color: #fff;
+}
+.pub-hol-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1b283d;
+  line-height: 1.35;
+}
+.pub-hol-sub {
+  font-size: 11px;
+  color: #77869b;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.pub-lunar-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pub-result-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pub-result-3 .resulttile strong {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .pub-card-list,
+  .pub-status-grid,
+  .pub-hol-list,
+  .pub-lunar-inputs,
+  .pub-result-3 {
+    grid-template-columns: 1fr;
+  }
+}

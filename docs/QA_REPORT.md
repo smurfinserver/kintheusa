@@ -166,3 +166,18 @@ BASE_URL=https://smurfinserver.github.io/kintheusa/ npx playwright test --projec
   - `npm run build` PASS.
   - `npm test`: Chromium·Firefox·모바일(375×812) 통합 **159/159 PASS (1.5분)** — 신규 포털 테스트(`tests/portal.spec.cjs`) 6건 포함, 원격 요청 0건, 콘솔 오류 0건, 스토리지 사용 0건, 모바일 가로 넘침 없음, 기존 17개 도구·공식 서식 14종 회귀 없음.
 - 남은 제한: GitHub Actions 크론 자동 배포 및 `MOFA_API_KEY` 시크릿 연동은 `main` 푸시 및 저장소 시크릿 등록 후 실제 워크플로 실행 검증이 필요하다. 실시간 글쓰기·댓글용 자체 커뮤니티 백엔드는 아직 미구현이다.
+
+## 2026-12-04 공공데이터 기반 도구 2종(18·19번째 도구) 추가 및 검증
+
+- 생활 도구 목록을 17종에서 **19종**으로 확장했다(`index.html`, `assets/app.js`, `assets/tools-extra.js`, `assets/extra.css`, `assets/public-data.js`).
+  1. **한국 반입 주의 성분 검색**(`#tool/customs-ingredients`): 식품의약품안전처 '해외직구식품 국내 반입차단 대상 원료·성분' 공개 정보를 기반으로 미국 마트·영양제에서 빈번히 접하는 주요 반입차단 성분 34종(의약성분·마약/향정신성·부정물질·식품사용불가)을 영문/한글·이명으로 검색하고, 미국 영양제 `Supplement Facts` 텍스트를 붙여넣어 일괄 스캔할 수 있게 구현했다(`Pea Protein`이 `PEA`로 오탐되지 않도록 단축 약어 대소문자 구분 처리 포함). 법적 통관 보증이 아닌 참고용 안내와 식품안전나라 공식 확인 링크를 표시한다.
+  2. **한·미 공휴일 · 음력 변환**(`#tool/kr-us-holidays`): 한국천문연구원 월력요항 기준 대한민국 법정·대체공휴일(2025~2027년)과 미국 OPM 연방 공휴일(2025~2027년, Observed 포함), 주미 대한민국 재외공관 휴무일(미국 연방 공휴일 + 한국 4대 국경일)을 제공하고, 1930~2050년 KST 기준 한국 음양력 표(44,207일 전수 검증, 오차 0건)를 정적 내장해 오프라인 음력↔양력 변환 및 올해/내년 음력 생일 계산을 지원한다.
+- 정적 프라이버시 원칙(`connect-src 'none'`) 준수 및 자동 갱신 구조:
+  - 브라우저에서는 외부 API를 호출하지 않으며 정적 데이터 스냅샷 `assets/public-data.js`만 읽는다.
+  - `scripts/fetch-public-data.cjs` 및 주간 스케줄 워크플로(`.github/workflows/update-public-data.yml`)를 추가했다. 저장소 시크릿 `DATA_GO_KR_SERVICE_KEY` 등록 시 공공데이터포털 식약처 반입차단 원료 API와 한국천문연구원 특일 정보 API(`SpcdeInfoService/getRestDeInfo`)를 자동 동기화하고, 미등록 시 검증된 내장 스냅샷을 유지한다.
+- 검증 결과:
+  - `node scripts/fetch-public-data.cjs`: 1930~2050년 한국 음양력 44,207일 전수 라운드트립 검증 0건 불일치, `assets/public-data.js` 생성 PASS.
+  - `npm run check`: HTML/JS 구문, 상대 경로, 벤더 해시, 금지 API 검사, `assets/public-data.js` 스키마(34종 성분·2025/2026/2027 공휴일·1930~2050 음양력 121행) PASS.
+  - `npm run build` PASS.
+  - `npm test`: Chromium·Firefox·모바일(375×812) 통합 **165/165 PASS (1.7분)** — 신규 테스트 `18`(성분 검색·분류·일괄 스캔·`Pea Protein` 오탐 방지) 및 `19`(오늘 현황·2026 공관 휴무 15건·음력 설날/윤6월/비윤달 오류/양력→음력 간지 변환) 포함, 원격 요청 0건, 콘솔 오류 0건, 스토리지 사용 0건, 모바일 가로 넘침 없음.
+- 남은 제한: `DATA_GO_KR_SERVICE_KEY`를 이용한 공공데이터포털 실 API 호출 및 `.github/workflows/update-public-data.yml` 자동 커밋·배포는 사용자가 시크릿 등록 후 워크플로를 실행해야 검증할 수 있다. 식약처 전체 300여 종 원료는 시크릿 연동 전까지 주요 34종 스냅샷으로 제공된다.

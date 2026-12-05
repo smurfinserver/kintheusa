@@ -36,7 +36,9 @@ for (const f of [
   "assets/app.js",
   "assets/community.js",
   "assets/news-data.js",
+  "assets/public-data.js",
   "scripts/fetch-news.cjs",
+  "scripts/fetch-public-data.cjs",
 ])
   new vm.Script(fs.readFileSync(f, "utf8"), { filename: f });
 for (const file of ["passport-application", "legal-guardian-consent"])
@@ -101,6 +103,51 @@ for (const item of newsData.items) {
 assert(Array.isArray(newsData.communityPosts) && newsData.communityPosts.length > 0);
 console.log(
   `Portal news data (${newsData.items.length} headlines, ${newsData.consulates.length} consulates): PASS`,
+);
+
+const pubRaw = fs.readFileSync("assets/public-data.js", "utf8");
+assert(
+  !/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB/.test(pubRaw),
+  "Unexpected network/storage API: assets/public-data.js",
+);
+const pubSandbox = { window: {} };
+vm.runInNewContext(pubRaw, pubSandbox);
+const pubData = pubSandbox.window.KIN_PUBLIC_DATA;
+assert(pubData && pubData.meta && pubData.meta.sources);
+assert(
+  Array.isArray(pubData.blockedIngredients) &&
+    pubData.blockedIngredients.length >= 30,
+  "blockedIngredients must contain at least 30 verified items",
+);
+for (const ing of pubData.blockedIngredients) {
+  assert(typeof ing.nameKo === "string" && ing.nameKo.length > 0);
+  assert(typeof ing.nameEn === "string" && ing.nameEn.length > 0);
+  assert(typeof ing.reason === "string" && ing.reason.length > 0);
+}
+assert(
+  pubData.holidays &&
+    Array.isArray(pubData.holidays.years) &&
+    pubData.holidays.years.includes(2026),
+);
+for (const y of pubData.holidays.years) {
+  assert(
+    Array.isArray(pubData.holidays.kr[y]) && pubData.holidays.kr[y].length >= 15,
+    `Missing KR holidays for ${y}`,
+  );
+  assert(
+    Array.isArray(pubData.holidays.us[y]) && pubData.holidays.us[y].length >= 11,
+    `Missing US holidays for ${y}`,
+  );
+}
+assert(
+  pubData.lunarTable &&
+    pubData.lunarTable.startYear === 1930 &&
+    pubData.lunarTable.endYear === 2050 &&
+    pubData.lunarTable.rows.length === 121,
+  "Korean lunar table must cover 1930–2050 (121 rows)",
+);
+console.log(
+  `Public government data (${pubData.blockedIngredients.length} blocked ingredients, ${pubData.holidays.years.join("/")} holidays, 1930–2050 lunar table): PASS`,
 );
 
 for (const f of [

@@ -6,7 +6,8 @@
     "test": "playwright test",
     "build": "node scripts/build.cjs",
     "check": "node scripts/check.cjs",
-    "update-news": "node scripts/fetch-news.cjs"
+    "update-news": "node scripts/fetch-news.cjs",
+    "update-public-data": "node scripts/fetch-public-data.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",

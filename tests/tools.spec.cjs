@@ -105,18 +105,18 @@ async function copied(page, selector, text) {
   expect(await page.evaluate(() => window.__copied)).toBe(text);
 }
 
-test("00 home: seventeen cards, search, categories, reset, routes, refresh and mobile width", async ({
+test("00 home: nineteen cards, search, categories, reset, routes, refresh and mobile width", async ({
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator(".tool-card")).toHaveCount(17);
+  await expect(page.locator(".tool-card")).toHaveCount(19);
   const hrefs = await page
     .locator(".tool-card")
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")));
   await page.locator("#search").fill("없는도구XYZ");
   await expect(page.locator(".tool-card")).toHaveCount(0);
   await page.locator("#resetFilter").click();
-  await expect(page.locator(".tool-card")).toHaveCount(17);
+  await expect(page.locator(".tool-card")).toHaveCount(19);
   await page.locator('[data-cat="passport"]').click();
   await expect(page.locator(".tool-card")).toHaveCount(4);
   await page.locator('[data-cat="all"]').click();
@@ -143,7 +143,7 @@ test("00 home: seventeen cards, search, categories, reset, routes, refresh and m
       await expect(page.locator(".paper")).not.toHaveCount(0);
       await page.locator(".kin-home").click();
     }
-    await expect(page.locator(".tool-card")).toHaveCount(17);
+    await expect(page.locator(".tool-card")).toHaveCount(19);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -154,7 +154,7 @@ test("00 home: seventeen cards, search, categories, reset, routes, refresh and m
   await expect(page.locator("#home")).toBeVisible();
   await page.locator("#search").focus();
   await page.keyboard.type("사진");
-  await expect(page.locator(".tool-card")).not.toHaveCount(17);
+  await expect(page.locator(".tool-card")).not.toHaveCount(19);
 });
 
 test("01 passport photo: upload, zoom, pointer drag, KR/US JPG pixels", async ({
@@ -931,4 +931,116 @@ test("17b PDF editor errors: non-PDF, corrupted PDF, encrypted PDF and invalid m
   await card1.locator('input[type="number"]').fill("99");
   await card1.locator('.move-row button:has-text("이동")').click();
   await expect(page.locator("#status")).toContainText("1~3 사이의 순서");
+});
+
+test("18 customs ingredients: search, category filter, quick chip, bulk label scan without PEA false positive", async ({
+  page,
+}) => {
+  await tool(page, "customs-ingredients");
+  await expect(page.locator("#ingResults .pub-ing-card")).not.toHaveCount(0);
+
+  // Direct search & quick chip
+  await page.locator("#ingSearch").fill("Melatonin");
+  await expect(page.locator("#ingResults .pub-ing-card")).toHaveCount(1);
+  await expect(page.locator("#ingResults")).toContainText("멜라토닌");
+
+  await page.locator('[data-quick-term="CBD"]').click();
+  await expect(page.locator("#ingResults")).toContainText("칸나비디올");
+
+  // Category filter
+  await page.locator("#ingSearch").fill("");
+  await page.locator('[data-ing-cat="narcotic"]').click();
+  await expect(page.locator('[data-ing-cat="narcotic"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const narcCount = await page.locator("#ingResults .pub-ing-card").count();
+  expect(narcCount).toBeGreaterThanOrEqual(4);
+
+  // Non-existent search -> empty guidance
+  await page.locator("#ingSearch").fill("존재하지않는성분XYZ");
+  await expect(page.locator("#ingResults .pub-empty")).toBeVisible();
+
+  // Bulk scan with sample label (Melatonin + Withania somnifera + Pea Protein)
+  // Verifies Melatonin & Ashwagandha are caught, while Pea Protein does NOT false-match PEA
+  await page.locator("#ingBulkSample").click();
+  await expect(page.locator("#ingBulkResult .pub-scan-banner.warn")).toContainText(
+    "2종이 감지",
+  );
+  await expect(page.locator("#ingBulkResult")).toContainText("멜라토닌");
+  await expect(page.locator("#ingBulkResult")).toContainText("아슈와간다");
+  await expect(page.locator("#ingBulkResult")).not.toContainText("페닐에틸아민");
+
+  // Clean supplement label -> safe banner
+  await page
+    .locator("#ingBulkInput")
+    .fill("Vitamin C 1000mg, Zinc Picolinate 15mg, Organic Pea Protein");
+  await page.locator("#ingBulkBtn").click();
+  await expect(page.locator("#ingBulkResult .pub-scan-banner.safe")).toContainText(
+    "미감지",
+  );
+
+  // Official reference link & no horizontal overflow or client storage
+  const refLink = page.locator("#ingSourceNote a");
+  await expect(refLink).toHaveAttribute("href", /^https:\/\/www\.foodsafetykorea\.go\.kr\//);
+  await expect(refLink).toHaveAttribute("target", "_blank");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => localStorage.length + sessionStorage.length),
+  ).toBe(0);
+});
+
+test("19 kr-us holidays and lunar converter: today status, year/consulate filter, lunar<->solar and leap month", async ({
+  page,
+}) => {
+  await tool(page, "kr-us-holidays");
+  await expect(page.locator("#holTodayStatus .pub-status-card")).toHaveCount(3);
+
+  // Year 2026 & consulate closure filter
+  await page.locator("#holYear").selectOption("2026");
+  await expect(page.locator("#holList")).toContainText("제9회 전국동시지방선거");
+  await expect(page.locator("#holList")).toContainText("제헌절");
+  await expect(page.locator("#holList")).toContainText("미국 독립기념일 (대체 휴무)");
+
+  await page.locator('[data-hol-filter="consulate"]').click();
+  // 2026: 11 US federal holidays + 4 Korean National Days = 15 consulate closure entries
+  await expect(page.locator("#holList .pub-hol-row")).toHaveCount(15);
+
+  // Lunar -> Solar: 2025-01-01 lunar = 2025-01-29 solar (Seollal)
+  await page.locator("#lunarYear").fill("2025");
+  await page.locator("#lunarMonth").selectOption("1");
+  await page.locator("#lunarDay").selectOption("1");
+  await expect(page.locator("#lunarToSolarResult")).toContainText("2025년 1월 29일 (수)");
+
+  // Leap month: 2025 lunar leap 6/1 = 2025-07-25
+  await page.locator("#lunarMonth").selectOption("6");
+  await page.locator("#lunarLeap").check();
+  await expect(page.locator("#lunarToSolarResult")).toContainText("2025년 7월 25일 (금)");
+
+  // Non-existent leap month (2026 has no leap month) -> clear error
+  await page.locator("#lunarYear").fill("2026");
+  await expect(page.locator("#lunarToSolarResult")).toContainText("윤6월이 없습니다");
+
+  // Solar -> Lunar mode
+  await page.locator('[data-lunar-mode="s2l"]').click();
+  await page.locator("#solarInput").fill("2026-09-25");
+  await expect(page.locator("#solarToLunarResult")).toContainText("2026년 음력 8월 15일");
+  await expect(page.locator("#solarToLunarResult")).toContainText("병오년 (말띠)");
+
+  await page.locator("#solarInput").fill("2025-07-25");
+  await expect(page.locator("#solarToLunarResult")).toContainText("2025년 음력 윤6월 1일");
+  await expect(page.locator("#solarToLunarResult")).toContainText("을사년 (뱀띠)");
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => localStorage.length + sessionStorage.length),
+  ).toBe(0);
 });
