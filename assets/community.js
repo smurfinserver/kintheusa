@@ -203,45 +203,46 @@
     }
 
     function formatBriefingCopyText(col) {
-      const validSources = Array.isArray(col.sources)
-        ? col.sources
-            .map((s) => ({
-              sourceName: String(s.sourceName || "").trim(),
-              title: String(s.title || "").trim(),
-              url: safeExternalUrl(s.url),
-            }))
-            .filter((s) => s.url)
-        : [];
-
       const bodyLines = (col.paragraphs || []).map((p) =>
-        String(p || "").replace(/\[([^\]]+)\]\[(\d+)\]/g, (_, label, num) => {
-          const idx = Number(num);
-          return idx >= 1 && idx <= validSources.length
-            ? `${label}[${idx}]`
-            : label;
-        }),
+        String(p || "").replace(/\[([^\]]+)\]\[\d+\]/g, "$1"),
       );
 
-      const parts = [
+      const uniqueSources = [];
+      for (const s of col.sources || []) {
+        const name = String(s.sourceName || "").trim();
+        if (name && !uniqueSources.includes(name)) uniqueSources.push(name);
+      }
+
+      const pageUrl = `${location.origin}${location.pathname}#briefing/${col.date}`;
+      const sourceSummary = uniqueSources.length
+        ? ` (${uniqueSources.join(" · ")})`
+        : "";
+
+      return [
         `[KIN THE USA 오늘의 1분 브리핑 · ${formatKoreanIsoDate(col.date)}]`,
         col.title,
         "",
         ...bodyLines.flatMap((line, i) =>
           i < bodyLines.length - 1 ? [line, ""] : [line],
         ),
-      ];
+        "",
+        `원문 링크 모아보기${sourceSummary}`,
+        pageUrl,
+      ].join("\n");
+    }
 
-      if (validSources.length) {
-        parts.push("", "[참고 원문 링크]");
-        validSources.forEach((s, idx) => {
-          const label = s.sourceName
-            ? `${s.sourceName} — ${s.title}`
-            : s.title;
-          parts.push(`[${idx + 1}] ${label}`, s.url);
-        });
+    function applyBriefingHash(scrollIntoView) {
+      const m = location.hash.match(/^#briefing\/(\d{4}-\d{2}-\d{2})$/);
+      if (!m) return false;
+      const columns = getColumns();
+      if (!columns.some((c) => c.date === m[1])) return false;
+      activeColumnDate = m[1];
+      renderColumns();
+      if (scrollIntoView) {
+        const sec = document.getElementById("briefing-section");
+        if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-
-      return parts.join("\n");
+      return true;
     }
 
     function renderColumns() {
@@ -724,7 +725,13 @@
       jumpToSection("news-section", { newsCategory: "consulate" });
     });
 
-    renderColumns();
+    window.addEventListener("hashchange", () => {
+      applyBriefingHash(true);
+    });
+
+    if (!applyBriefingHash(false)) {
+      renderColumns();
+    }
     renderNewsFilters();
     renderNewsList();
     renderConsulates();

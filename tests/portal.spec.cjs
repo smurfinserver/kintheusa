@@ -161,15 +161,17 @@ test("portal community: static channels and backend-ready adapter hook", async (
 test("portal daily briefing: text-first layout, date switching, safe links and CSP image guard", async ({
   page,
 }) => {
-  await page.goto("./");
+  // Direct #briefing/YYYY-MM-DD deep link selects that exact date on initial load
+  await page.goto("./#briefing/2026-11-05");
   await expect(page.locator("#briefing-section")).toBeVisible();
   await expect(page.locator("#briefingCard")).toBeVisible();
+  await expect(page.locator("#briefingCard .briefing-date")).toContainText("2026년 11월 5일");
   await expect(page.locator("#briefingDateSelect")).toBeVisible();
   expect(
     await page.locator("#briefingDateSelect option").count(),
   ).toBeGreaterThanOrEqual(31);
-  await page.locator("#briefingDateSelect").selectOption("2026-11-05");
-  await expect(page.locator("#briefingCard .briefing-date")).toContainText("2026년 11월 5일");
+  await page.locator("#briefingDateSelect").selectOption("2026-12-05");
+  await expect(page.locator("#briefingCard .briefing-date")).toContainText("2026년 12월 5일");
   await expect(page.locator("#briefingCard .briefing-inline-link")).not.toHaveCount(0);
 
   await page.evaluate(() => {
@@ -233,7 +235,7 @@ test("portal daily briefing: text-first layout, date switching, safe links and C
   await expect(srcLink).toHaveAttribute("target", "_blank");
   await expect(srcLink).toHaveAttribute("rel", /noopener/);
 
-  // Copy button copies formatted Korean title, body with [n] refs, and numbered https links
+  // Copy button copies clean text (no long RSS URLs) + single deep link (#briefing/YYYY-MM-DD)
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -244,9 +246,10 @@ test("portal daily briefing: text-first layout, date switching, safe links and C
   await expect(page.locator('[data-col-copy="true"]')).toHaveText("복사됨 ✓");
   const copied = await page.evaluate(() => window.__copiedBriefing || "");
   expect(copied).toContain("테스트 데일리 브리핑 1일차 — 텍스트 전용 확인");
-  expect(copied).toContain("핵심 발췌 구간[1]");
-  expect(copied).toContain("[1] 테스트 언론 — 관련 소식 원문");
-  expect(copied).toContain("https://example.com/news-1");
+  expect(copied).toContain("핵심 발췌 구간에 원문 링크가 바로 연결되며");
+  expect(copied).toContain("원문 링크 모아보기 (테스트 언론)");
+  expect(copied).toContain("#briefing/2026-12-05");
+  expect(copied).not.toContain("https://example.com/news-1");
 
   // Switch to older date & ensure external hotlink image is strictly ignored (CSP safe)
   await page.locator('[data-col-step="older"]').click();
@@ -262,6 +265,14 @@ test("portal daily briefing: text-first layout, date switching, safe links and C
   await page.locator('[data-col-date="2026-12-05"]').click();
   await expect(page.locator("#briefingCard .briefing-title")).toHaveText(
     "테스트 데일리 브리핑 1일차 — 텍스트 전용 확인",
+  );
+
+  // Hashchange to another date selects it dynamically
+  await page.evaluate(() => {
+    location.hash = "#briefing/2026-12-04";
+  });
+  await expect(page.locator("#briefingCard .briefing-title")).toHaveText(
+    "테스트 데일리 브리핑 이전 날짜 — 외부 이미지 차단 확인",
   );
 
   expect(
