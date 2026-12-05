@@ -151,3 +151,18 @@ BASE_URL=https://smurfinserver.github.io/kintheusa/ npx playwright test --projec
 - 자동화 검증(`tests/tools.spec.cjs` `17`, `17b`): 합성 3페이지 PDF(서로 다른 가로폭 200/300/400pt 및 빨강·초록·파랑 단색)로 원본 유지 순서 변경, 96 DPI/60% 변환, 직접 설정 144 DPI/85% 변환, 원래 순서 복원, 비PDF/손상/암호화 PDF 및 잘못된 DPI/순서 오류, `localStorage`/`sessionStorage`/Cache Storage/원격 요청 0건을 확인했다. 다운로드 PDF는 `pdf-lib`으로 페이지 수·폭 순서를 파싱하고 내부 JPEG를 `jpeg-js`로 디코딩해 실제 해상도와 재정렬된 페이지 색상을 검증했다.
 - 로컬 통합 결과: `npm run check`, `npm run build` PASS. Chromium·Firefox·모바일(375×812) 통합 **153/153 PASS (1.4분)**.
 - 남은 제한: 실제 50MB·100페이지 대용량 PDF 극한 부하, Safari/iOS 실기기, 복잡한 암호화·특수 글꼴 PDF 전체 호환성은 미검증이다. 설치형 PWA와 오프라인 재실행은 아직 구현하지 않았다.
+
+## 2026-12-04 한인 소식 포털 및 백엔드 확장형 커뮤니티 허브 개편
+
+- 홈페이지(`index.html`, `assets/extra.css`, `assets/community.js`, `assets/news-data.js`)를 **포털형 홈**으로 개편했다. 상단 내비게이션(`홈 · 한인 소식 · 재외공관 공지 · 생활 도구 · 커뮤니티`)과 히어로 바로가기 필을 추가하고, 메인 화면을 **① 미국 한인 소식 · 재외공관 공지 → ② 미국 생활 도구 모음(기존 17종 + 공식 서식 14종 + 해외출생 아동 안내 보존) → ③ 한인 커뮤니티 허브** 순서로 구성했다.
+- 저작권 안전 헤드 단신 수집(`scripts/fetch-news.cjs`, `.github/workflows/update-news.yml`):
+  - 기사 본문·발췌 문단·이미지를 수집·복제하지 않고 **제목(최대 140자), 출처명, 카테고리, 지역 태그, 발행일, 원문 `https://` 직링크**만 정적 파일(`assets/news-data.js`)로 저장한다.
+  - 수집 출처 6종 실동작 검증 PASS: 재외공관·영사 소식(8건), 라디오코리아(8건), 미주중앙일보(8건), 미주한국일보(8건), 미주조선일보(4건), VOA 한국어(8건) — 총 44건.
+  - 미국 주요 대한민국 재외공관 8곳(주미 대사관, LA·뉴욕·샌프란시스코·시카고·애틀랜타·휴스턴·시애틀 총영사관)의 공식 공지사항 게시판(`overseas.mofa.go.kr`) 직링크 디렉터리를 제공한다. 개별 공관 사이트의 F5 WAF(`TMOSHCooKie`) 우회 크롤링은 수행하지 않고, 공공데이터포털 외교부 Open API(`MOFA_API_KEY` 환경변수 설정 시 자동 활성화)와 공개 RSS·공식 직링크만 사용한다.
+  - GitHub Actions 크론 워크플로(`.github/workflows/update-news.yml`, 6시간 간격 + 수동 실행)는 수집 후 변경 시 `check → chromium test → build → commit → deploy` 순서로 자동 반영한다.
+- 백엔드 확장형 커뮤니티 허브: 현재는 `connect-src 'none'` 정적 큐레이션 모드로 동작하며, 추후 자체 백엔드 연동 시 `window.KIN_COMMUNITY_ADAPTER` 인터페이스와 `#communityComposerSlot`에 실시간 게시판·댓글을 마운트할 수 있도록 설계했다(`docs/COMMUNITY_ARCHITECTURE.md`).
+- 검증 결과:
+  - `npm run check`: HTML/JS 구문, 상대 경로, 벤더 해시, `assets/community.js` 네트워크/저장 API 금지, `assets/news-data.js` 저작권 안전 스키마(44건 단신·8개 공관·본문/이미지 필드 부재) PASS.
+  - `npm run build` PASS.
+  - `npm test`: Chromium·Firefox·모바일(375×812) 통합 **159/159 PASS (1.5분)** — 신규 포털 테스트(`tests/portal.spec.cjs`) 6건 포함, 원격 요청 0건, 콘솔 오류 0건, 스토리지 사용 0건, 모바일 가로 넘침 없음, 기존 17개 도구·공식 서식 14종 회귀 없음.
+- 남은 제한: GitHub Actions 크론 자동 배포 및 `MOFA_API_KEY` 시크릿 연동은 `main` 푸시 및 저장소 시크릿 등록 후 실제 워크플로 실행 검증이 필요하다. 실시간 글쓰기·댓글용 자체 커뮤니티 백엔드는 아직 미구현이다.

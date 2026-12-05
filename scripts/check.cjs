@@ -31,7 +31,13 @@ for (const file of html) {
     "Unexpected network/storage API",
   );
 }
-for (const f of ["assets/tools-extra.js", "assets/app.js"])
+for (const f of [
+  "assets/tools-extra.js",
+  "assets/app.js",
+  "assets/community.js",
+  "assets/news-data.js",
+  "scripts/fetch-news.cjs",
+])
   new vm.Script(fs.readFileSync(f, "utf8"), { filename: f });
 for (const file of ["passport-application", "legal-guardian-consent"])
   assert(
@@ -54,6 +60,7 @@ console.log(
 for (const file of [
   "assets/app.js",
   "assets/tools-extra.js",
+  "assets/community.js",
   "assets/pdf-editor.mjs",
 ]) {
   const text = fs.readFileSync(file, "utf8");
@@ -64,6 +71,37 @@ for (const file of [
     "Unexpected network/storage API: " + file,
   );
 }
+
+const newsRaw = fs.readFileSync("assets/news-data.js", "utf8");
+assert(
+  !/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB/.test(newsRaw),
+  "Unexpected network/storage API: assets/news-data.js",
+);
+const newsSandbox = { window: {} };
+vm.runInNewContext(newsRaw, newsSandbox);
+const newsData = newsSandbox.window.KIN_NEWS_DATA;
+assert(newsData && newsData.policy && newsData.policy.headlinesOnly === true);
+assert(Array.isArray(newsData.consulates) && newsData.consulates.length === 8);
+for (const c of newsData.consulates) {
+  assert(c.boardUrl.startsWith("https://overseas.mofa.go.kr/"), c.id);
+}
+assert(Array.isArray(newsData.items) && newsData.items.length > 0);
+for (const item of newsData.items) {
+  assert(typeof item.title === "string" && item.title.length >= 4 && item.title.length <= 160);
+  assert(typeof item.url === "string" && item.url.startsWith("https://"));
+  assert(
+    !("body" in item) &&
+      !("content" in item) &&
+      !("html" in item) &&
+      !("image" in item) &&
+      !("excerpt" in item),
+    "News item must only store copyright-safe headline metadata: " + item.id,
+  );
+}
+assert(Array.isArray(newsData.communityPosts) && newsData.communityPosts.length > 0);
+console.log(
+  `Portal news data (${newsData.items.length} headlines, ${newsData.consulates.length} consulates): PASS`,
+);
 
 for (const f of [
   "assets/forms.js",

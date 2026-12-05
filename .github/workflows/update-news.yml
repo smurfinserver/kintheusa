@@ -1,0 +1,69 @@
+name: Scheduled news update and deploy
+on:
+  schedule:
+    # Run every 6 hours (UTC: 00:15, 06:15, 12:15, 18:15)
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  update-and-test:
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Collect copyright-safe headlines and consulate notices
+        env:
+          MOFA_API_KEY: ${{ secrets.MOFA_API_KEY }}
+        run: node scripts/fetch-news.cjs
+      - name: Check for feed updates
+        id: diff
+        run: |
+          if git diff --quiet assets/news-data.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies and verify site
+        if: steps.diff.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run check
+          npx playwright test --project=chromium
+          npm run build
+      - name: Commit updated news snapshot
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/news-data.js
+          git commit -m "chore(news): refresh headline briefs and consulate notices"
+          git push origin main
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.diff.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          path: dist
+  deploy:
+    if: needs.update-and-test.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    needs: update-and-test
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

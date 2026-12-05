@@ -5,8 +5,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f9fc">
-  <meta name="description" content="미국 사는 한국인을 위한 실용적인 온라인 도구 모음. 여권사진, 서류, 단위 변환, 날짜 계산 등을 한 곳에서.">
-  <title>KIN THE USA | 미국 생활 도구 모음</title>
+  <meta name="description" content="미국 거주 한국인을 위한 한인 소식·재외공관 공지 포털과 실용 생활 도구 모음. 헤드 단신, 여권·서류, 단위 변환, 날짜 계산을 한곳에서.">
+  <title>KIN THE USA | 미국 한인 소식 · 생활 도구</title>
   <style>
     :root{--bg:#f7f9fc;--white:#fff;--ink:#172337;--sub:#687589;--border:#e7edf3;--brand:#244f9d;--brand-deep:#163c80;--shadow:0 7px 22px rgba(24,44,72,.035)}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;letter-spacing:-.025em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button,a{touch-action:manipulation}a{text-decoration:none;color:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #94b9f7;outline-offset:3px}[hidden]{display:none!important}
@@ -49,18 +49,116 @@
     <symbol id="ic-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   </svg>
-  <header class="topbar"><div class="wrap topinner"><a class="brand" href="#" aria-label="도구 모음 홈으로"><span class="brandmark">K</span><span class="brandcopy"><span class="brandname">KIN THE USA</span><span class="brandsub">미국 생활, 더 간단하게</span></span></a><nav class="nav"><a href="#">전체 도구</a><a href="#" data-shortcut="passport">여권 · 영사</a><a href="#" data-shortcut="photo">사진 · 문서</a><a href="#" data-shortcut="life">미국 생활</a></nav><div class="headerbadge"><span class="dot"></span>브라우저에서 바로 사용</div></div></header>
+  <header class="topbar"><div class="wrap topinner"><a class="brand" href="#" data-portal-nav="home" aria-label="KIN THE USA 홈으로"><span class="brandmark">K</span><span class="brandcopy"><span class="brandname">KIN THE USA</span><span class="brandsub">미국 한인 소식 · 생활 도구</span></span></a><nav class="nav" aria-label="주요 메뉴"><a href="#" data-portal-nav="home">홈</a><a href="#news-section" data-portal-nav="news">한인 소식</a><a href="#news-section" data-portal-nav="consulate">재외공관 공지</a><a href="#tools-section" data-portal-nav="tools">생활 도구</a><a href="#community-section" data-portal-nav="community">커뮤니티</a></nav><div class="headerbadge"><span class="dot"></span>개인정보 비저장 · 바로 사용</div></div></header>
   <main id="home" class="wrap mainhome">
-    <section class="hero" aria-labelledby="heroTitle"><div><div class="eyebrow">KOREAN LIFE IN THE USA</div><h1 id="heroTitle" class="hero-title">미국 생활의 작은 일들,<br><em>여기서 간단하게.</em></h1><p class="hero-sub">여권, 서류, 사진 편집부터 일상 계산까지.<br>미국에 사는 한국인에게 필요한 도구를 한곳에 모았습니다.</p></div><div class="hero-art" aria-hidden="true"><div class="art-sheet art-one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-passport"/></svg></div><div class="art-sheet art-two"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-file"/></svg></div><div class="art-sheet art-three"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-clock"/></svg></div></div></section>
-    <section class="search-area" aria-label="도구 검색"><label class="searchbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#ic-search"/></svg><input id="search" type="search" placeholder="어떤 도구가 필요하세요?  예: 여권, 사진, 시간, 단위" autocomplete="off" aria-label="도구 검색"><span class="search-kbd">/</span></label><span class="searchhint"><strong id="totalCount">0</strong>개의 생활 도구</span></section>
-    <div id="filters" class="filters" role="group" aria-label="도구 카테고리"></div>
-    <section class="forms-banner" aria-label="여권 공식 서식"><div><strong>여권 공식 서식 14종</strong><p>위임장·분실 신고·긴급여권 등 11종 추가 서식과 공식 작성예시</p></div><a href="tools/passport-forms.html">공식 서식 모음 열기 →</a></section>
-    <aside id="childRegistrationGuide" class="forms-banner" aria-labelledby="childRegistrationTitle"><div><strong id="childRegistrationTitle">해외출생 아동 주민등록번호 발급 신청</strong><p>방문 안내: 입국 후 24시간이 지난 뒤 세대주 주소지 관할 주민센터 방문.</p><p>준비물: 세대주 신분증 및 아이 여권(혹은 출생증명서).</p><p>방문 전 확인: 24시간 경과 후 접수 가능 여부와 출생증명서의 여권 대체 가능 여부, 추가 서류는 관할 주민센터에 확인해 주세요.</p></div></aside>
-    <section aria-label="도구 목록"><div class="section-title"><h2 id="listTitle">전체 도구</h2><p id="resultCount"></p></div><div id="cards" class="tools-grid"></div><div id="empty" class="empty" hidden><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#afbdcf" stroke-width="1.5" stroke-linecap="round"><use href="#ic-search"/></svg><h3>검색 결과가 없어요</h3><p>검색어를 바꾸거나 전체 도구를 살펴보세요.</p><button id="resetFilter">전체 도구 보기</button></div></section>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div>
+        <div class="eyebrow">KOREAN LIFE &amp; NEWS IN THE USA</div>
+        <h1 id="heroTitle" class="hero-title">미국 한인 소식과 생활 도구,<br><em>한곳에서 간단하게.</em></h1>
+        <p class="hero-sub">미주 한인 주요 언론 헤드 단신과 재외공관 공지, 여권·서류·생활 계산 도구까지.<br>미국에 사는 한국인에게 필요한 정보와 도구를 한곳에 모았습니다.</p>
+        <div class="hero-actions">
+          <a class="hero-pill primary" href="#news-section" data-portal-nav="news">오늘의 한인 단신</a>
+          <a class="hero-pill" href="#news-section" data-portal-nav="consulate">재외공관 공지</a>
+          <a class="hero-pill" href="#tools-section" data-portal-nav="tools">생활 도구 17종</a>
+          <a class="hero-pill" href="#community-section" data-portal-nav="community">커뮤니티 허브</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-sheet art-one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-passport"/></svg></div><div class="art-sheet art-two"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-file"/></svg></div><div class="art-sheet art-three"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-clock"/></svg></div></div>
+    </section>
+
+    <section id="news-section" class="portal-section" aria-labelledby="newsSectionTitle">
+      <div class="portal-head">
+        <div class="portal-head-left">
+          <h2 id="newsSectionTitle">미국 한인 소식 · 재외공관 공지</h2>
+          <p>라디오코리아·미주중앙일보·미주한국일보·미주조선일보·VOA 한국어 헤드 단신과 미국 재외공관 소식을 원문 링크로 안내합니다.</p>
+        </div>
+        <div class="portal-meta-row">
+          <span id="newsUpdatedAt" class="portal-badge">최근 갱신 확인 중</span>
+          <p id="newsResultCount" class="portal-count"></p>
+        </div>
+      </div>
+      <div class="news-controls">
+        <div class="news-toolbar">
+          <div id="newsCategoryFilters" class="filters" style="margin-top:0" role="group" aria-label="소식 카테고리"></div>
+          <label class="news-searchbox">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#ic-search"/></svg>
+            <input id="newsSearch" type="search" placeholder="단신·공지 검색 (예: 영사관, 이민, LA)" autocomplete="off" aria-label="소식 검색">
+          </label>
+        </div>
+        <div id="newsSourceFilters" class="source-chips" role="group" aria-label="출처별 필터"></div>
+      </div>
+      <div id="newsGrid" class="news-grid" aria-live="polite"></div>
+      <div id="newsEmpty" class="empty" hidden>
+        <h3>조건에 맞는 소식이 없어요</h3>
+        <p>카테고리나 출처 필터를 초기화하면 최신 단신을 다시 볼 수 있습니다.</p>
+        <button id="newsResetBtn" type="button">전체 소식 보기</button>
+      </div>
+      <div id="newsMoreWrap" class="news-more-wrap" hidden>
+        <button id="newsMoreBtn" class="subbtn" type="button" aria-expanded="false">단신 더 보기</button>
+      </div>
+      <div class="consulate-box" aria-label="미국 주요 재외공관 공지 바로가기">
+        <div class="consulate-box-head">
+          <strong>미국 주요 대한민국 재외공관 공식 공지 바로가기</strong>
+          <span>순회영사·여권·비자·휴무일 등 공식 공지는 관할 공관 게시판에서 직접 확인하세요.</span>
+        </div>
+        <div id="consulateQuickLinks" class="consulate-grid"></div>
+      </div>
+      <div class="news-legal">
+        <strong>저작권 및 출처 안내:</strong> 이 영역은 각 언론사 및 대한민국 재외공관의 공개 피드에서 <strong>제목·출처·발행일·원문 링크</strong>만 선별해 제공합니다. 기사 본문과 사진은 저장·복제하지 않으며, 모든 기사의 저작권은 각 원출처에 있습니다. 원문 링크 클릭 시 해당 사이트로 새 탭에서 이동합니다.
+      </div>
+    </section>
+
+    <hr class="section-divider">
+
+    <section id="tools-section" class="portal-section" aria-labelledby="toolsSectionTitle">
+      <div class="portal-head">
+        <div class="portal-head-left">
+          <h2 id="toolsSectionTitle">미국 생활 도구 모음</h2>
+          <p>사진·PDF·여권 서류 입력은 100% 브라우저 내부에서만 처리되며 외부 서버로 전송하거나 저장하지 않습니다.</p>
+        </div>
+      </div>
+      <section class="search-area" style="margin-top:16px" aria-label="도구 검색"><label class="searchbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#ic-search"/></svg><input id="search" type="search" placeholder="어떤 도구가 필요하세요?  예: 여권, 사진, 시간, 단위" autocomplete="off" aria-label="도구 검색"><span class="search-kbd">/</span></label><span class="searchhint"><strong id="totalCount">0</strong>개의 생활 도구</span></section>
+      <div id="filters" class="filters" role="group" aria-label="도구 카테고리"></div>
+      <section class="forms-banner" aria-label="여권 공식 서식"><div><strong>여권 공식 서식 14종</strong><p>위임장·분실 신고·긴급여권 등 11종 추가 서식과 공식 작성예시</p></div><a href="tools/passport-forms.html">공식 서식 모음 열기 →</a></section>
+      <aside id="childRegistrationGuide" class="forms-banner" aria-labelledby="childRegistrationTitle"><div><strong id="childRegistrationTitle">해외출생 아동 주민등록번호 발급 신청</strong><p>방문 안내: 입국 후 24시간이 지난 뒤 세대주 주소지 관할 주민센터 방문.</p><p>준비물: 세대주 신분증 및 아이 여권(혹은 출생증명서).</p><p>방문 전 확인: 24시간 경과 후 접수 가능 여부와 출생증명서의 여권 대체 가능 여부, 추가 서류는 관할 주민센터에 확인해 주세요.</p></div></aside>
+      <section aria-label="도구 목록"><div class="section-title"><h2 id="listTitle">전체 도구</h2><p id="resultCount"></p></div><div id="cards" class="tools-grid"></div><div id="empty" class="empty" hidden><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#afbdcf" stroke-width="1.5" stroke-linecap="round"><use href="#ic-search"/></svg><h3>검색 결과가 없어요</h3><p>검색어를 바꾸거나 전체 도구를 살펴보세요.</p><button id="resetFilter">전체 도구 보기</button></div></section>
+    </section>
+
+    <hr class="section-divider">
+
+    <section id="community-section" class="portal-section" aria-labelledby="communitySectionTitle">
+      <div class="portal-head">
+        <div class="portal-head-left">
+          <h2 id="communitySectionTitle">한인 커뮤니티 허브</h2>
+          <p>미국 생활 핵심 가이드와 지역·이민·생활 채널을 한곳에 정리했습니다.</p>
+        </div>
+        <div class="portal-meta-row">
+          <span id="communityModeBadge" class="portal-badge">정적 큐레이션 모드 · 로그인 없음</span>
+        </div>
+      </div>
+      <div id="communityChannels" class="filters" style="margin-top:0;margin-bottom:16px" role="group" aria-label="커뮤니티 채널"></div>
+      <div class="community-shell">
+        <div id="communityList" class="community-list"></div>
+        <aside class="community-side" aria-label="커뮤니티 운영 및 확장 안내">
+          <h3>커뮤니티 안내 · 향후 확장</h3>
+          <p>현재 KIN THE USA는 로그인·쿠키·추적 없이 빠르게 이용할 수 있는 정적 모드로 운영 중입니다. 자주 찾는 생활 정보와 영사·정착 가이드를 우선 큐레이션해 제공합니다.</p>
+          <ul class="community-checklist">
+            <li>지역별 한인 생활 정보 (LA · NY · 애리조나 등)</li>
+            <li>이민 · 여권 · 영사 민원 경험 공유 채널</li>
+            <li>도구 프라이버시(<code>connect-src 'none'</code>)와 분리된 백엔드 어댑터 구조</li>
+          </ul>
+          <div id="communityComposerSlot" class="community-slot-note">
+            <strong>백엔드 연동 준비 영역:</strong> 추후 자체 커뮤니티 서버 연결 시 이 영역에 글쓰기·소식 제보·댓글 기능이 마운트됩니다. 현재는 브라우저 외부 요청이 전혀 발생하지 않습니다.
+          </div>
+        </aside>
+      </div>
+    </section>
   </main>
   <main id="toolPage" class="wrap toolview" hidden></main>
-  <footer class="footer"><div class="wrap footerinner"><div><span class="footerbrand">KIN THE USA</span> <span> · 미국에 사는 한국인을 위한 작은 도구함</span></div><div class="footerlinks"><span>개인 제작 유틸리티 · 정부 공식 사이트가 아닙니다</span></div></div></footer>
+  <footer class="footer"><div class="wrap footerinner"><div><span class="footerbrand">KIN THE USA</span> <span> · 미국 한인 소식과 생활 도구 포털</span></div><div class="footerlinks"><span>개인 제작 포털 · 정부·언론사 공식 사이트가 아닙니다</span></div></div></footer>
   <script src="assets/hangul.min.js"></script>
+  <script src="assets/news-data.js"></script>
+  <script src="assets/community.js"></script>
   <script src="assets/tools-extra.js"></script>
   <script src="assets/app.js"></script>
 </body>
