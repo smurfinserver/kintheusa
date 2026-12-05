@@ -233,6 +233,21 @@ test("portal daily briefing: text-first layout, date switching, safe links and C
   await expect(srcLink).toHaveAttribute("target", "_blank");
   await expect(srcLink).toHaveAttribute("rel", /noopener/);
 
+  // Copy button copies formatted Korean title, body with [n] refs, and numbered https links
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text) => (window.__copiedBriefing = text) },
+    });
+  });
+  await page.locator('[data-col-copy="true"]').click();
+  await expect(page.locator('[data-col-copy="true"]')).toHaveText("복사됨 ✓");
+  const copied = await page.evaluate(() => window.__copiedBriefing || "");
+  expect(copied).toContain("테스트 데일리 브리핑 1일차 — 텍스트 전용 확인");
+  expect(copied).toContain("핵심 발췌 구간[1]");
+  expect(copied).toContain("[1] 테스트 언론 — 관련 소식 원문");
+  expect(copied).toContain("https://example.com/news-1");
+
   // Switch to older date & ensure external hotlink image is strictly ignored (CSP safe)
   await page.locator('[data-col-step="older"]').click();
   await expect(page.locator("#briefingCard .briefing-title")).toHaveText(

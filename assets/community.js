@@ -202,6 +202,48 @@
       return `<p>${html}</p>`;
     }
 
+    function formatBriefingCopyText(col) {
+      const validSources = Array.isArray(col.sources)
+        ? col.sources
+            .map((s) => ({
+              sourceName: String(s.sourceName || "").trim(),
+              title: String(s.title || "").trim(),
+              url: safeExternalUrl(s.url),
+            }))
+            .filter((s) => s.url)
+        : [];
+
+      const bodyLines = (col.paragraphs || []).map((p) =>
+        String(p || "").replace(/\[([^\]]+)\]\[(\d+)\]/g, (_, label, num) => {
+          const idx = Number(num);
+          return idx >= 1 && idx <= validSources.length
+            ? `${label}[${idx}]`
+            : label;
+        }),
+      );
+
+      const parts = [
+        `[KIN THE USA 오늘의 1분 브리핑 · ${formatKoreanIsoDate(col.date)}]`,
+        col.title,
+        "",
+        ...bodyLines.flatMap((line, i) =>
+          i < bodyLines.length - 1 ? [line, ""] : [line],
+        ),
+      ];
+
+      if (validSources.length) {
+        parts.push("", "[참고 원문 링크]");
+        validSources.forEach((s, idx) => {
+          const label = s.sourceName
+            ? `${s.sourceName} — ${s.title}`
+            : s.title;
+          parts.push(`[${idx + 1}] ${label}`, s.url);
+        });
+      }
+
+      return parts.join("\n");
+    }
+
     function renderColumns() {
       const cardEl = $("#briefingCard");
       const tabsEl = $("#briefingDateTabs");
@@ -322,7 +364,9 @@
         `<time class="briefing-date" datetime="${escapeHtml(current.date)}">${escapeHtml(formatKoreanIsoDate(current.date))}</time>` +
         `<span class="briefing-readtime">${escapeHtml(formatReadDuration(current.readSeconds))}</span>` +
         tagsHtml +
+        `<button type="button" class="subbtn briefing-copy-btn" data-col-copy="true" aria-label="브리핑 내용과 원문 링크 복사">내용·링크 복사</button>` +
         `</div>` +
+        `<span id="briefingCopyStatus" class="sr-only" role="status" aria-live="polite"></span>` +
         `<h3 class="briefing-title">${escapeHtml(current.title)}</h3>` +
         figureHtml +
         `<div class="briefing-body">${bodyHtml}</div>` +
@@ -547,7 +591,31 @@
       renderColumns();
     });
 
-    $("#briefingCard")?.addEventListener("click", (e) => {
+    $("#briefingCard")?.addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("[data-col-copy]");
+      if (copyBtn) {
+        const columns = getColumns();
+        const current = columns.find((c) => c.date === activeColumnDate) || columns[0];
+        if (!current) return;
+        const text = formatBriefingCopyText(current);
+        const statusEl = $("#briefingCopyStatus");
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = "복사됨 ✓";
+          copyBtn.classList.add("is-copied");
+          if (statusEl) statusEl.textContent = "브리핑 내용과 원문 링크를 복사했습니다.";
+          setTimeout(() => {
+            if (document.contains(copyBtn)) {
+              copyBtn.textContent = "내용·링크 복사";
+              copyBtn.classList.remove("is-copied");
+            }
+          }, 2200);
+        } catch {
+          copyBtn.textContent = "복사 권한 없음";
+          if (statusEl) statusEl.textContent = "클립보드 복사 권한이 없습니다. 본문을 직접 선택해 복사해 주세요.";
+        }
+        return;
+      }
       const btn = e.target.closest("[data-col-step]");
       if (!btn || btn.disabled) return;
       const columns = getColumns();

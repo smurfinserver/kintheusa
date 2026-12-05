@@ -978,6 +978,17 @@ button:focus-visible {
   padding: 4px 8px;
   border-radius: 7px;
 }
+.briefing-copy-btn {
+  margin-left: auto;
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.briefing-copy-btn.is-copied {
+  background: #e6f6ee;
+  color: #1c6a4a;
+}
 .briefing-title {
   margin: 0 0 14px;
   font-size: clamp(18px, 2.3vw, 22px);
