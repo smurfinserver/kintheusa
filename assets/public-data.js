@@ -2,7 +2,7 @@
 "use strict";
 window.KIN_PUBLIC_DATA = {
   "meta": {
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-06",
     "apiSynced": {
       "mfds": false,
       "kasi": false
