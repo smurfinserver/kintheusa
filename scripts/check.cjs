@@ -42,6 +42,7 @@ for (const f of [
   "scripts/fetch-public-data.cjs",
   "scripts/build-columns.cjs",
   "scripts/draft-column.cjs",
+  "scripts/auto-publish-briefing.cjs",
 ])
   new vm.Script(fs.readFileSync(f, "utf8"), { filename: f });
 for (const file of ["passport-application", "legal-guardian-consent"])

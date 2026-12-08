@@ -115,7 +115,7 @@ function runSubscriptionCli(cliName, prompt) {
   const bin = resolveCliBin(cliName);
   const args =
     cliName === "agy"
-      ? ["-p", "--disable-slash-commands", "--output-format", "text", prompt]
+      ? ["--disable-slash-commands", "--output-format", "text", "-p", prompt]
       : ["-p", prompt];
   const out = execFileSync(bin, args, {
     encoding: "utf8",
