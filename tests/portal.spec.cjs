@@ -284,3 +284,83 @@ test("portal daily briefing: text-first layout, date switching, safe links and C
     await page.evaluate(() => localStorage.length + sessionStorage.length),
   ).toBe(0);
 });
+
+test("portal regional briefings: all 7 regions, switching, deep links and regional copy", async ({
+  page,
+}) => {
+  const expectedRegions = [
+    { id: "all", label: "미국 전역" },
+    { id: "az", label: "아리조나" },
+    { id: "socal", label: "남가주" },
+    { id: "norcal", label: "북가주" },
+    { id: "tx", label: "텍사스" },
+    { id: "wa", label: "워싱턴주" },
+    { id: "ny-nj", label: "뉴저지·뉴욕" },
+    { id: "philly", label: "필라델피아" },
+  ];
+
+  // Deep link directly into a regional edition (#briefing/az)
+  await page.goto("./#briefing/az");
+  await expect(page.locator("#briefingRegionTabs")).toBeVisible();
+  await expect(page.locator("#briefingRegionTabs .briefing-region-btn")).toHaveCount(
+    expectedRegions.length,
+  );
+  await expect(page.locator('[data-col-region="az"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#briefingCard .briefing-region-pill")).toHaveText(
+    "아리조나",
+  );
+  await expect(page.locator("#briefingCard .briefing-inline-link")).not.toHaveCount(0);
+
+  // Verify copy button includes regional title and #briefing/az/YYYY-MM-DD deep link
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text) => (window.__copiedRegional = text) },
+    });
+  });
+  await page.locator('[data-col-copy="true"]').click();
+  const copied = await page.evaluate(() => window.__copiedRegional || "");
+  expect(copied).toContain("[KIN THE USA 아리조나 1분 브리핑");
+  expect(copied).toMatch(/#briefing\/az\/\d{4}-\d{2}-\d{2}/);
+
+  // Click through every regional tab and verify published content renders cleanly
+  for (const reg of expectedRegions.slice(1)) {
+    await page.locator(`[data-col-region="${reg.id}"]`).click();
+    await expect(page.locator(`[data-col-region="${reg.id}"]`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("#briefingCard .briefing-region-pill")).toHaveText(
+      reg.label,
+    );
+    await expect(page.locator("#briefingCard .briefing-title")).not.toBeEmpty();
+    await expect(
+      page.locator("#briefingCard .briefing-inline-link"),
+    ).not.toHaveCount(0);
+    await expect(
+      page.locator("#briefingCard .briefing-source-link"),
+    ).not.toHaveCount(0);
+  }
+
+  // Switch back to national edition via hashchange
+  await page.evaluate(() => {
+    location.hash = "#briefing/ny-nj";
+  });
+  await expect(page.locator("#briefingCard .briefing-region-pill")).toHaveText(
+    "뉴저지·뉴욕",
+  );
+  await page.locator('[data-col-region="all"]').click();
+  await expect(page.locator("#briefingCard .briefing-region-pill")).toHaveCount(0);
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => localStorage.length + sessionStorage.length),
+  ).toBe(0);
+});

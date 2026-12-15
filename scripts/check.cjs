@@ -40,6 +40,7 @@ for (const f of [
   "assets/public-data.js",
   "scripts/fetch-news.cjs",
   "scripts/fetch-public-data.cjs",
+  "scripts/briefing-regions.cjs",
   "scripts/build-columns.cjs",
   "scripts/draft-column.cjs",
   "scripts/auto-publish-briefing.cjs",
@@ -118,23 +119,38 @@ const colSandbox = { window: {} };
 vm.runInNewContext(colRaw, colSandbox);
 const colData = colSandbox.window.KIN_COLUMNS_DATA;
 assert(colData && Array.isArray(colData.items));
-for (const col of colData.items) {
-  assert(/^\d{4}-\d{2}-\d{2}$/.test(col.date), "Invalid column date");
-  assert(typeof col.title === "string" && col.title.length >= 4);
-  assert(Array.isArray(col.paragraphs) && col.paragraphs.length > 0);
+function validateColumnEntry(col, label) {
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(col.date), `${label}: Invalid column date`);
+  assert(typeof col.title === "string" && col.title.length >= 4, `${label}: Invalid title`);
+  assert(Array.isArray(col.paragraphs) && col.paragraphs.length > 0, `${label}: Empty paragraphs`);
   if (col.image) {
     assert(
       typeof col.image.src === "string" &&
         col.image.src.startsWith("assets/") &&
         fs.existsSync(col.image.src),
-      "Column image must be an existing local assets/ file",
+      `${label}: Column image must be an existing local assets/ file`,
     );
   }
   for (const s of col.sources || []) {
-    assert(typeof s.url === "string" && s.url.startsWith("https://"));
+    assert(typeof s.url === "string" && s.url.startsWith("https://"), `${label}: Invalid source URL`);
   }
 }
-console.log(`Daily briefing columns (${colData.items.length} published): PASS`);
+for (const col of colData.items) {
+  validateColumnEntry(col, `all/${col.date}`);
+}
+let regionalCount = 0;
+if (colData.byRegion && typeof colData.byRegion === "object") {
+  for (const [regId, list] of Object.entries(colData.byRegion)) {
+    assert(Array.isArray(list), `byRegion.${regId} must be an array`);
+    for (const col of list) {
+      validateColumnEntry(col, `${regId}/${col.date}`);
+      regionalCount++;
+    }
+  }
+}
+console.log(
+  `Daily briefing columns (${colData.items.length} national, ${regionalCount} regional published): PASS`,
+);
 
 const pubRaw = fs.readFileSync("assets/public-data.js", "utf8");
 assert(

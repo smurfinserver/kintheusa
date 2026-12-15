@@ -21,6 +21,17 @@
     { id: "general", label: "자유 · 운영 안내" },
   ];
 
+  const DEFAULT_BRIEFING_REGIONS = [
+    { id: "all", label: "미국 전역", shortLabel: "미국 전역", subtitle: "미주 한인 주요 소식 · 재외공관 흐름" },
+    { id: "az", label: "아리조나", shortLabel: "아리조나", subtitle: "피닉스 · 스코츠데일 · 챈들러 · 투손" },
+    { id: "socal", label: "남가주", shortLabel: "남가주", subtitle: "LA · 오렌지카운티 · 어바인 · 샌디에이고" },
+    { id: "norcal", label: "북가주", shortLabel: "북가주", subtitle: "샌프란시스코 · 실리콘밸리 · 산호세 · 베이지역" },
+    { id: "tx", label: "텍사스", shortLabel: "텍사스", subtitle: "달라스 · 휴스턴 · 오스틴 · 캐롤튼" },
+    { id: "wa", label: "워싱턴주", shortLabel: "워싱턴주", subtitle: "시애틀 · 벨뷰 · 타코마 · 페더럴웨이" },
+    { id: "ny-nj", label: "뉴저지·뉴욕", shortLabel: "뉴저지·뉴욕", subtitle: "뉴저지(포트리·팰팍) · 뉴욕시(맨해튼·플러싱)" },
+    { id: "philly", label: "필라델피아", shortLabel: "필라델피아", subtitle: "필라델피아 · 몽고메리카운티 · 체리힐" },
+  ];
+
   const INITIAL_NEWS_LIMIT = 8;
 
   const $ = (s) => document.querySelector(s);
@@ -131,6 +142,7 @@
     let newsQuery = "";
     let showAllNews = false;
     let activeChannel = "all";
+    let activeColumnRegion = "all";
     let activeColumnDate = "";
 
     function formatKoreanIsoDate(iso) {
@@ -163,11 +175,47 @@
         : null;
     }
 
-    function getColumns() {
+    function getBriefingRegions() {
       const colData = window.KIN_COLUMNS_DATA;
-      if (!colData || !Array.isArray(colData.items)) return [];
-      return colData.items.filter(
+      if (colData && Array.isArray(colData.regions) && colData.regions.length > 0) {
+        return colData.regions;
+      }
+      return DEFAULT_BRIEFING_REGIONS;
+    }
+
+    function hasRegionalBriefings() {
+      const colData = window.KIN_COLUMNS_DATA;
+      if (!colData) return false;
+      if (Array.isArray(colData.regions) && colData.regions.length > 1) return true;
+      if (colData.byRegion && typeof colData.byRegion === "object") {
+        return Object.values(colData.byRegion).some(
+          (arr) => Array.isArray(arr) && arr.length > 0,
+        );
+      }
+      return false;
+    }
+
+    function getColumns(regionId) {
+      const colData = window.KIN_COLUMNS_DATA;
+      if (!colData) return [];
+      const reg = regionId || activeColumnRegion || "all";
+      const list =
+        reg === "all"
+          ? colData.items
+          : colData.byRegion && Array.isArray(colData.byRegion[reg])
+            ? colData.byRegion[reg]
+            : [];
+      if (!Array.isArray(list)) return [];
+      return list.filter(
         (c) => c && c.date && c.title && Array.isArray(c.paragraphs) && c.paragraphs.length > 0,
+      );
+    }
+
+    function getActiveRegionMeta() {
+      const regions = getBriefingRegions();
+      return (
+        regions.find((r) => r.id === activeColumnRegion) ||
+        DEFAULT_BRIEFING_REGIONS[0]
       );
     }
 
@@ -213,13 +261,21 @@
         if (name && !uniqueSources.includes(name)) uniqueSources.push(name);
       }
 
-      const pageUrl = `${location.origin}${location.pathname}#briefing/${col.date}`;
+      const isRegional = activeColumnRegion && activeColumnRegion !== "all";
+      const regionMeta = getActiveRegionMeta();
+      const hashPath = isRegional
+        ? `#briefing/${activeColumnRegion}/${col.date}`
+        : `#briefing/${col.date}`;
+      const pageUrl = `${location.origin}${location.pathname}${hashPath}`;
       const sourceSummary = uniqueSources.length
         ? ` (${uniqueSources.join(" · ")})`
         : "";
+      const heading = isRegional
+        ? `[KIN THE USA ${regionMeta.label} 1분 브리핑 · ${formatKoreanIsoDate(col.date)}]`
+        : `[KIN THE USA 오늘의 1분 브리핑 · ${formatKoreanIsoDate(col.date)}]`;
 
       return [
-        `[KIN THE USA 오늘의 1분 브리핑 · ${formatKoreanIsoDate(col.date)}]`,
+        heading,
         col.title,
         "",
         ...bodyLines.flatMap((line, i) =>
@@ -232,17 +288,58 @@
     }
 
     function applyBriefingHash(scrollIntoView) {
-      const m = location.hash.match(/^#briefing\/(\d{4}-\d{2}-\d{2})$/);
-      if (!m) return false;
-      const columns = getColumns();
-      if (!columns.some((c) => c.date === m[1])) return false;
-      activeColumnDate = m[1];
+      const hash = location.hash || "";
+      let nextRegion = null;
+      let nextDate = "";
+
+      const mRegDate = hash.match(/^#briefing\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})$/);
+      const mDate = hash.match(/^#briefing\/(\d{4}-\d{2}-\d{2})$/);
+      const mReg = hash.match(/^#briefing\/([a-z0-9-]+)$/);
+
+      if (mRegDate) {
+        nextRegion = mRegDate[1];
+        nextDate = mRegDate[2];
+      } else if (mDate) {
+        nextRegion = "all";
+        nextDate = mDate[1];
+      } else if (mReg) {
+        nextRegion = mReg[1];
+      } else {
+        return false;
+      }
+
+      const regions = getBriefingRegions();
+      if (!regions.some((r) => r.id === nextRegion)) return false;
+      const columns = getColumns(nextRegion);
+      if (nextDate && !columns.some((c) => c.date === nextDate)) return false;
+
+      activeColumnRegion = nextRegion;
+      activeColumnDate = nextDate || (columns[0] ? columns[0].date : "");
       renderColumns();
       if (scrollIntoView) {
         const sec = document.getElementById("briefing-section");
         if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       return true;
+    }
+
+    function renderBriefingRegions() {
+      const regionTabsEl = $("#briefingRegionTabs");
+      if (!regionTabsEl) return;
+      if (!hasRegionalBriefings()) {
+        regionTabsEl.hidden = true;
+        regionTabsEl.innerHTML = "";
+        return;
+      }
+      const regions = getBriefingRegions();
+      regionTabsEl.hidden = false;
+      regionTabsEl.innerHTML = regions
+        .map((r) => {
+          const count = getColumns(r.id).length;
+          const active = activeColumnRegion === r.id;
+          return `<button type="button" class="filter briefing-region-btn ${active ? "active" : ""}" data-col-region="${escapeHtml(r.id)}" aria-pressed="${active}" title="${escapeHtml(r.subtitle || r.label)}">${escapeHtml(r.shortLabel || r.label)}<span class="filter-count">${count}</span></button>`;
+        })
+        .join("");
     }
 
     function renderColumns() {
@@ -253,18 +350,30 @@
       const selectEl = $("#briefingDateSelect");
       if (!cardEl) return;
 
-      const columns = getColumns();
+      const regions = getBriefingRegions();
+      if (!regions.some((r) => r.id === activeColumnRegion)) {
+        activeColumnRegion = "all";
+      }
+      renderBriefingRegions();
+
+      const regionMeta = getActiveRegionMeta();
+      const isRegional = activeColumnRegion !== "all";
+      const columns = getColumns(activeColumnRegion);
       if (!columns.length) {
         if (tabsEl) {
           tabsEl.hidden = true;
           tabsEl.innerHTML = "";
         }
         if (selectWrap) selectWrap.hidden = true;
-        if (badgeEl) badgeEl.textContent = "첫 브리핑 검수 대기 중";
+        if (badgeEl) {
+          badgeEl.textContent = isRegional
+            ? `${regionMeta.label} · 브리핑 준비 중`
+            : "첫 브리핑 검수 대기 중";
+        }
         cardEl.innerHTML =
           `<div class="briefing-empty">` +
-          `<strong>오늘의 1분 브리핑을 준비하고 있습니다</strong>` +
-          `<p>검수 완료된 일자별 브리핑이 발행되면 이 영역에서 30초~1분 분량의 요약과 원문 링크를 날짜별로 바로 확인하실 수 있습니다.</p>` +
+          `<strong>${escapeHtml(isRegional ? `${regionMeta.label} 1분 브리핑을 준비하고 있습니다` : "오늘의 1분 브리핑을 준비하고 있습니다")}</strong>` +
+          `<p>${escapeHtml(isRegional ? `${regionMeta.subtitle || regionMeta.label} 중심 지역 브리핑이 발행되면 이 영역에서 바로 확인하실 수 있습니다.` : "검수 완료된 일자별 브리핑이 발행되면 이 영역에서 30초~1분 분량의 요약과 원문 링크를 날짜별로 바로 확인하실 수 있습니다.")}</p>` +
           `</div>`;
         return;
       }
@@ -276,7 +385,9 @@
       const current = columns[activeIdx >= 0 ? activeIdx : 0];
 
       if (badgeEl) {
-        badgeEl.textContent = `총 ${columns.length}편 발행 · 최신 ${columns[0].date}`;
+        badgeEl.textContent = isRegional
+          ? `${regionMeta.label} · 총 ${columns.length}편 발행 · 최신 ${columns[0].date}`
+          : `총 ${columns.length}편 발행 · 최신 ${columns[0].date}`;
       }
 
       if (selectWrap && selectEl) {
@@ -360,13 +471,23 @@
             `</div>`
           : "";
 
+      const regionPillHtml = isRegional
+        ? `<span class="briefing-region-pill">${escapeHtml(regionMeta.label)}</span>`
+        : "";
+      const regionSubHtml =
+        isRegional && regionMeta.subtitle
+          ? `<div class="briefing-region-sub">${escapeHtml(regionMeta.subtitle)} 포커스</div>`
+          : "";
+
       cardEl.innerHTML =
         `<div class="briefing-meta">` +
+        regionPillHtml +
         `<time class="briefing-date" datetime="${escapeHtml(current.date)}">${escapeHtml(formatKoreanIsoDate(current.date))}</time>` +
         `<span class="briefing-readtime">${escapeHtml(formatReadDuration(current.readSeconds))}</span>` +
         tagsHtml +
         `<button type="button" class="subbtn briefing-copy-btn" data-col-copy="true" aria-label="브리핑 내용과 원문 링크 복사">내용·링크 복사</button>` +
         `</div>` +
+        regionSubHtml +
         `<span id="briefingCopyStatus" class="sr-only" role="status" aria-live="polite"></span>` +
         `<h3 class="briefing-title">${escapeHtml(current.title)}</h3>` +
         figureHtml +
@@ -580,6 +701,17 @@
     }
 
     // Event wiring
+    $("#briefingRegionTabs")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-col-region]");
+      if (!btn) return;
+      activeColumnRegion = btn.dataset.colRegion || "all";
+      const nextCols = getColumns(activeColumnRegion);
+      if (!nextCols.some((c) => c.date === activeColumnDate)) {
+        activeColumnDate = nextCols[0] ? nextCols[0].date : "";
+      }
+      renderColumns();
+    });
+
     $("#briefingDateTabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-col-date]");
       if (!btn) return;
@@ -740,6 +872,7 @@
 
     window.KIN_PORTAL = {
       refreshColumns() {
+        if (!hasRegionalBriefings()) activeColumnRegion = "all";
         activeColumnDate = "";
         renderColumns();
       },
